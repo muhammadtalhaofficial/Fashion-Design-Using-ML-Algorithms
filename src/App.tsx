@@ -1,0 +1,69 @@
+import { useEffect } from 'react';
+import { Announcement } from './components/Announcement';
+import { Header } from './components/Header';
+import { Footer } from './components/Footer';
+import { CartDrawer } from './components/CartDrawer';
+import { useRouter } from './lib/router';
+import { Home } from './pages/Home';
+import { Shop } from './pages/Shop';
+import { Product } from './pages/Product';
+import { TryVirtually } from './pages/TryVirtually';
+import { AdminLayout } from './admin/AdminLayout';
+import { AdminOverview } from './admin/AdminOverview';
+import { AdminForecast } from './admin/AdminForecast';
+import { AdminInventory } from './admin/AdminInventory';
+import { AdminRules } from './admin/AdminRules';
+import { AdminLogin } from './admin/AdminLogin';
+import { useAdminAuth } from './admin/auth';
+
+/* ------------------------------ Admin app ------------------------------ */
+
+function AdminApp() {
+  const { path } = useRouter();
+  const { isAuthed } = useAdminAuth();
+  if (!isAuthed) return <AdminLogin />;
+
+  let page = <AdminOverview />;
+  if (path === '/admin/forecast') page = <AdminForecast />;
+  else if (path === '/admin/inventory') page = <AdminInventory />;
+  else if (path === '/admin/rules') page = <AdminRules />;
+  return <AdminLayout>{page}</AdminLayout>;
+}
+
+/* ---------------------------- Storefront app --------------------------- */
+
+function StoreRoutes() {
+  const { path } = useRouter();
+  if (path.startsWith('/product/')) return <Product />;
+  if (path.startsWith('/shop')) return <Shop />;
+  if (path === '/try-virtually') return <TryVirtually />;
+  return <Home />;
+}
+
+function StoreApp() {
+  return (
+    <div className="flex min-h-screen flex-col bg-[#f4f1ea] text-[#1a1714]">
+      <Announcement />
+      <Header />
+      <main className="flex-1">
+        <StoreRoutes />
+      </main>
+      <Footer />
+      <CartDrawer />
+    </div>
+  );
+}
+
+/* -------------------------------- Root --------------------------------- */
+
+export default function App() {
+  const { path, navigate } = useRouter();
+
+  // Back-compat: the forecasting view now lives in the admin console.
+  useEffect(() => {
+    if (path === '/dashboard') navigate('/admin');
+  }, [path, navigate]);
+
+  if (path === '/admin' || path.startsWith('/admin/')) return <AdminApp />;
+  return <StoreApp />;
+}

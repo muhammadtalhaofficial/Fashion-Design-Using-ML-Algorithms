@@ -1,0 +1,58 @@
+{
+  "dataset": "RentTheRunway (UCSD McAuley / Misra et al. 2018)",
+  "test_rows": 26886,
+  "baseline": {
+    "accuracy": 0.7266,
+    "balanced_accuracy": 0.3333,
+    "macro_f1": 0.28
+  },
+  "logistic_regression": {
+    "accuracy": 0.62,
+    "balanced_accuracy": 0.4263,
+    "macro_f1": 0.4248,
+    "weighted_f1": 0.6189,
+    "cross_entropy": 1.0775
+  },
+  "svm": {
+    "accuracy": 0.6002,
+    "balanced_accuracy": 0.3978,
+    "macro_f1": 0.3988,
+    "weighted_f1": 0.6017,
+    "cross_entropy": 1.0984
+  },
+  "knn": {
+    "accuracy": 0.5941,
+    "balanced_accuracy": 0.3967,
+    "macro_f1": 0.3953,
+    "weighted_f1": 0.5971,
+    "cross_entropy": 0.9631
+  },
+  "decision_tree": {
+    "accuracy": 0.6196,
+    "balanced_accuracy": 0.4226,
+    "macro_f1": 0.4234,
+    "weighted_f1": 0.6181,
+    "cross_entropy": 1.0683
+  },
+  "random_forest": {
+    "accuracy": 0.5868,
+    "balanced_accuracy": 0.4458,
+    "macro_f1": 0.4324,
+    "weighted_f1": 0.6021,
+    "cross_entropy": 1.0431
+  },
+  "gradient_boosting": {
+    "accuracy": 0.6126,
+    "balanced_accuracy": 0.4446,
+    "macro_f1": 0.4392,
+    "weighted_f1": 0.6191,
+    "cross_entropy": 1.0486
+  },
+  "active_model": "gradient_boosting",
+  "winner_by": {
+    "accuracy": "baseline",
+    "balanced_accuracy": "random_forest",
+    "macro_f1": "gradient_boosting"
+  },
+  "trained_at": "2026-12-03"
+}

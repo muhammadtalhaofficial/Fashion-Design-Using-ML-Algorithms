@@ -1,0 +1,278 @@
+// SELLA catalogue — a curated capsule.
+// Real studio photography anchors the hero products; every product carries the
+// structured attributes the ML layer consumes (size chart, colour family,
+// category) so recommendations, fit and forecasting operate on real data.
+
+import skyModel from '../assets/images/sky_rain_shell_model_1796152971475.jpg';
+import skyProduct from '../assets/images/sky_rain_shell_product_1796152970610.jpg';
+import navyModel from '../assets/images/navy_shell_model_1796152970217.jpg';
+import stoneModel from '../assets/images/stone_anorak_model_1796152969672.jpg';
+import stoneProduct from '../assets/images/stone_anorak_product_1796152970011.jpg';
+import graphiteModel from '../assets/images/graphite_parka_model_1796152971487.jpg';
+
+export type Size = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
+export const SIZES: Size[] = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+export type Category =
+  | 'Outerwear'
+  | 'Tailoring'
+  | 'Knitwear'
+  | 'Shirts'
+  | 'Trousers'
+  | 'Accessories';
+
+export const CATEGORIES: Category[] = [
+  'Outerwear',
+  'Tailoring',
+  'Knitwear',
+  'Shirts',
+  'Trousers',
+  'Accessories',
+];
+
+export interface ColorOption {
+  name: string;
+  /** Hex swatch used across the UI and colour-matching engine. */
+  swatch: string;
+  /** Broad colour family used by the matching model. */
+  family: 'neutral' | 'warm' | 'cool' | 'dark' | 'bright';
+}
+
+/** Body measurement range (cm) recommended for a given garment size. */
+export interface SizeRange {
+  size: Size;
+  chest: [number, number];
+  waist: [number, number];
+  hips: [number, number];
+  /** True if this size is currently in stock. */
+  inStock: boolean;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  category: Category;
+  gender: 'Women' | 'Men' | 'Unisex';
+  priceUsd: number;
+  /** Short editorial subtitle. */
+  tagline: string;
+  description: string;
+  rating: number;
+  reviewCount: number;
+  /** Real photography when available; null renders a styled studio tile. */
+  images: string[];
+  colors: ColorOption[];
+  materials: string[];
+  /** Per-size body chart powering the AI Size Advisor. */
+  sizeChart: SizeRange[];
+  /** Whether this product is shown in primary grids (real photography). */
+  featured: boolean;
+  isNew?: boolean;
+  /** Units sold this season — feeds the demand dashboard. */
+  unitsSold: number;
+  /** On-hand inventory — feeds reorder / markdown alerts. */
+  onHand: number;
+}
+
+/** Standard menswear-ish size chart (cm). Reused where a product shares a block. */
+const STANDARD_CHART = (stock: Partial<Record<Size, boolean>> = {}): SizeRange[] => [
+  { size: 'XS', chest: [86, 91], waist: [71, 76], hips: [88, 93], inStock: stock.XS ?? true },
+  { size: 'S', chest: [91, 96], waist: [76, 81], hips: [93, 98], inStock: stock.S ?? true },
+  { size: 'M', chest: [96, 101], waist: [81, 86], hips: [98, 102], inStock: stock.M ?? true },
+  { size: 'L', chest: [101, 106], waist: [87, 92], hips: [102, 107], inStock: stock.L ?? true },
+  { size: 'XL', chest: [106, 112], waist: [92, 98], hips: [107, 113], inStock: stock.XL ?? true },
+  { size: 'XXL', chest: [112, 118], waist: [98, 104], hips: [113, 119], inStock: stock.XXL ?? false },
+];
+
+export const PRODUCTS: Product[] = [
+  {
+    id: 'sky-rain-shell',
+    name: 'Sky Rain Shell',
+    category: 'Outerwear',
+    gender: 'Women',
+    priceUsd: 420,
+    tagline: 'Cobalt 3-layer storm shell',
+    description:
+      'A clean cobalt storm shell in a 3-layer ripstop membrane. Dual AquaGuard chest zips, a laminated storm brim and die-cut cuff tabs — engineered rain protection with an editorial silhouette.',
+    rating: 4.6,
+    reviewCount: 128,
+    images: [skyModel, skyProduct],
+    colors: [
+      { name: 'Sky', swatch: '#1668b8', family: 'bright' },
+      { name: 'Ink', swatch: '#1e2c47', family: 'dark' },
+    ],
+    materials: ['3L Ripstop membrane', '20 000mm hydrostatic', 'Recycled face fabric'],
+    sizeChart: STANDARD_CHART({ XS: true, S: true, M: true, L: true, XL: true }),
+    featured: true,
+    isNew: true,
+    unitsSold: 1840,
+    onHand: 190,
+  },
+  {
+    id: 'stone-anorak',
+    name: 'Stone Anorak',
+    category: 'Outerwear',
+    gender: 'Unisex',
+    priceUsd: 325,
+    tagline: 'Half-zip stonewash pullover',
+    description:
+      'A relaxed half-zip anorak in a 2.5-layer stonewash finish. Deep chest storm gusset, snap kangaroo pocket and articulated storm cuffs. The quiet everyday layer of the collection.',
+    rating: 4.8,
+    reviewCount: 214,
+    images: [stoneModel, stoneProduct],
+    colors: [
+      { name: 'Stone', swatch: '#9e998e', family: 'neutral' },
+      { name: 'Sand', swatch: '#cfc4b0', family: 'warm' },
+    ],
+    materials: ['2.5L Stonewash shell', 'Kangaroo storm pocket', 'Recycled lining'],
+    sizeChart: STANDARD_CHART({ XS: true, S: true, M: true, L: true, XL: true, XXL: true }),
+    featured: true,
+    isNew: true,
+    unitsSold: 2570,
+    onHand: 185,
+  },
+  {
+    id: 'navy-insulated-shell',
+    name: 'Navy Insulated Shell',
+    category: 'Outerwear',
+    gender: 'Men',
+    priceUsd: 455,
+    tagline: 'Recycled thermal insulation',
+    description:
+      'A matte 2-layer nylon shell with 60g hydrophobic sheet insulation. High-guard collar, welded seam tape and a thermal baffle core that holds loft in damp cold.',
+    rating: 4.5,
+    reviewCount: 96,
+    images: [navyModel],
+    colors: [
+      { name: 'Navy', swatch: '#1e2c47', family: 'dark' },
+      { name: 'Graphite', swatch: '#2e3236', family: 'dark' },
+    ],
+    materials: ['2L Matte nylon', '60g thermal fill', 'Welded seams'],
+    sizeChart: STANDARD_CHART({ XS: false, S: true, M: true, L: true, XL: true }),
+    featured: true,
+    unitsSold: 1120,
+    onHand: 1900,
+  },
+  {
+    id: 'graphite-rain-parka',
+    name: 'Graphite Rain Parka',
+    category: 'Outerwear',
+    gender: 'Unisex',
+    priceUsd: 480,
+    tagline: 'Extended mac silhouette',
+    description:
+      'A mid-thigh mac parka in a 3-layer matte shell with a concealed magnetic placket and architectural storm collar. The considered statement piece of the capsule.',
+    rating: 4.7,
+    reviewCount: 73,
+    images: [graphiteModel],
+    colors: [
+      { name: 'Graphite', swatch: '#2e3236', family: 'dark' },
+      { name: 'Stone', swatch: '#9e998e', family: 'neutral' },
+    ],
+    materials: ['3L Matte shell', 'Magnetic placket', 'Mid-thigh drop hem'],
+    sizeChart: STANDARD_CHART({ S: true, M: true, L: true, XL: true }),
+    featured: true,
+    unitsSold: 640,
+    onHand: 560,
+  },
+  // Companion pieces — styled studio tiles, used for outfit matching + dashboard.
+  {
+    id: 'camel-wool-coat',
+    name: 'Oversized Wool Coat',
+    category: 'Tailoring',
+    gender: 'Women',
+    priceUsd: 895,
+    tagline: 'Double-faced camel wool',
+    description:
+      'A double-faced wool coat with a belted waist and tonal horn buttons. Softly structured through the shoulder with a clean, timeless drape.',
+    rating: 4.9,
+    reviewCount: 301,
+    images: [],
+    colors: [
+      { name: 'Camel', swatch: '#c6a885', family: 'warm' },
+      { name: 'Charcoal', swatch: '#3a3a3a', family: 'dark' },
+    ],
+    materials: ['Double-faced wool', 'Horn buttons', 'Belted waist'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    unitsSold: 980,
+    onHand: 95,
+  },
+  {
+    id: 'cable-turtleneck',
+    name: 'Cable Turtleneck Knit',
+    category: 'Knitwear',
+    gender: 'Women',
+    priceUsd: 295,
+    tagline: 'Cream v-neck cricket knit',
+    description:
+      'A cream cable-knit cricket sweater with tipped navy trims. Soft lambswool blend with a relaxed roll neck — the warm heart of a tonal look.',
+    rating: 4.7,
+    reviewCount: 142,
+    images: [],
+    colors: [
+      { name: 'Cream', swatch: '#efe7d6', family: 'warm' },
+      { name: 'Navy', swatch: '#1e2c47', family: 'dark' },
+    ],
+    materials: ['Lambswool blend', 'Tipped trims', 'Cable knit'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    unitsSold: 420,
+    onHand: 980,
+  },
+  {
+    id: 'navy-tailored-trouser',
+    name: 'Tailored Wool Trouser',
+    category: 'Trousers',
+    gender: 'Women',
+    priceUsd: 265,
+    tagline: 'Navy straight-leg trouser',
+    description:
+      'A straight-leg wool trouser with a pressed crease and clean waistband. Cut for an elongated line that anchors tailoring and knitwear alike.',
+    rating: 4.6,
+    reviewCount: 118,
+    images: [],
+    colors: [
+      { name: 'Navy', swatch: '#20263c', family: 'dark' },
+      { name: 'Stone', swatch: '#9e998e', family: 'neutral' },
+    ],
+    materials: ['Wool suiting', 'Pressed crease', 'Hook waistband'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    unitsSold: 1340,
+    onHand: 980,
+  },
+  {
+    id: 'quilted-day-bag',
+    name: 'Quilted Day Bag',
+    category: 'Accessories',
+    gender: 'Women',
+    priceUsd: 540,
+    tagline: 'Navy quilted leather tote',
+    description:
+      'A structured quilted leather tote with gold hardware and a soft top handle. The finishing note that completes a tonal outfit.',
+    rating: 4.8,
+    reviewCount: 87,
+    images: [],
+    colors: [
+      { name: 'Navy', swatch: '#20263c', family: 'dark' },
+      { name: 'Blush', swatch: '#d8c4b4', family: 'warm' },
+    ],
+    materials: ['Quilted leather', 'Gold hardware', 'Lined interior'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    unitsSold: 220,
+    onHand: 760,
+  },
+];
+
+export function getProduct(id: string): Product | undefined {
+  return PRODUCTS.find((p) => p.id === id);
+}
+
+export function productsByCategory(category: Category | 'All'): Product[] {
+  if (category === 'All') return PRODUCTS;
+  return PRODUCTS.filter((p) => p.category === category);
+}
+
+export const FEATURED = PRODUCTS.filter((p) => p.featured);

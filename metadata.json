@@ -1,0 +1,12 @@
+{
+  "name": "NIMBUS 23\u00b0N \u2014 AI Fashion Store MVP",
+  "description": "One-page premium fashion store UI updated for an ML-first university MVP with eight required traditional ML techniques, dataset/preprocessing documentation, AI recommendation workflows, and a deferred Phase-2 Virtual Try-On path.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "ONE_PAGE_FASHION_STORE",
+    "ML_FIRST_MVP",
+    "DATASET_PREPROCESSING",
+    "AI_RECOMMENDATIONS",
+    "VIRTUAL_TRY_ON_PHASE_2"
+  ]
+}

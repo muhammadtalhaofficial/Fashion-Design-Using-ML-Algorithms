@@ -1,0 +1,22 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Python
+backend/.venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Datasets — large; download separately (see README / docs/DATASETS.md)
+ml/dataset/
+ml/datasets/raw/
+ml/datasets/cleaned/
+
+# AI Studio tool scratch
+.aistudio/

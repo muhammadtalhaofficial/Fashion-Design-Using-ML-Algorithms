@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* SELLA warm neutral palette */
+  --color-cream: #f4f1ea;
+  --color-sand: #e8e1d5;
+  --color-linen: #efeae0;
+  --color-ink: #1a1714;
+  --color-stone: #8a8075;
+  --color-fit: #6c9a7f;
+  --color-fit-soft: #e4efe7;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    /* Keep focus clear of the sticky header when tabbing to anchors (WCAG 2.2). */
+    scroll-padding-top: 90px;
+  }
+
+  body {
+    background-color: var(--color-cream);
+  }
+
+  /* Visible focus ring on every interactive control (brand green works on both
+     the cream storefront and the dark admin/footer surfaces). Only shows for
+     keyboard users via :focus-visible. */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-fit);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Every interactive control reads as clickable. */
+  :where(button, a, select, summary, [role="button"]):not(:disabled) {
+    cursor: pointer;
+  }
+  :where(button, [role="button"]):disabled {
+    cursor: not-allowed;
+  }
+
+  .font-serif {
+    font-family: var(--font-serif);
+  }
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Display serif helper — the SELLA editorial voice */
+.display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.02;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  font-size: 0.68rem;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thin, premium horizontal rule */
+.hairline {
+  border-color: rgba(26, 23, 20, 0.12);
+}
+
+/* Subtle fade-up used on page/section mounts */
+@keyframes sella-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise {
+  animation: sella-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Hide scrollbars on horizontal strips while keeping scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

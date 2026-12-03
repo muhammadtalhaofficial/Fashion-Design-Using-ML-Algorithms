@@ -1,0 +1,29 @@
+{
+  "dataset": "RentTheRunway (UCSD McAuley / Misra et al. 2018)",
+  "test_rows": 26886,
+  "baseline": {
+    "accuracy": 0.7266,
+    "balanced_accuracy": 0.3333,
+    "macro_f1": 0.28
+  },
+  "logistic_regression": {
+    "accuracy": 0.62,
+    "balanced_accuracy": 0.4263,
+    "macro_f1": 0.4248,
+    "weighted_f1": 0.6189,
+    "cross_entropy": 1.0775
+  },
+  "decision_tree": {
+    "accuracy": 0.6196,
+    "balanced_accuracy": 0.4226,
+    "macro_f1": 0.4234,
+    "weighted_f1": 0.6181,
+    "cross_entropy": 1.0683
+  },
+  "winner_by": {
+    "accuracy": "baseline",
+    "balanced_accuracy": "logistic_regression",
+    "macro_f1": "logistic_regression"
+  },
+  "trained_at": "2026-12-03"
+}

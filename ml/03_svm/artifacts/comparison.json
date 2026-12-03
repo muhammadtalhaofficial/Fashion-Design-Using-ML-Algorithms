@@ -1,0 +1,51 @@
+{
+  "dataset": "RentTheRunway (UCSD McAuley / Misra et al. 2018)",
+  "test_rows": 26886,
+  "baseline": {
+    "accuracy": 0.7266,
+    "balanced_accuracy": 0.3333,
+    "macro_f1": 0.28
+  },
+  "logistic_regression": {
+    "accuracy": 0.62,
+    "balanced_accuracy": 0.4263,
+    "macro_f1": 0.4248,
+    "weighted_f1": 0.6189,
+    "cross_entropy": 1.0775
+  },
+  "svm": {
+    "accuracy": 0.6002,
+    "balanced_accuracy": 0.3978,
+    "macro_f1": 0.3988,
+    "weighted_f1": 0.6017,
+    "cross_entropy": 1.0984
+  },
+  "decision_tree": {
+    "accuracy": 0.5969,
+    "balanced_accuracy": 0.4248,
+    "macro_f1": 0.4199,
+    "weighted_f1": 0.6046,
+    "cross_entropy": 1.0668
+  },
+  "random_forest": {
+    "accuracy": 0.6253,
+    "balanced_accuracy": 0.4303,
+    "macro_f1": 0.4312,
+    "weighted_f1": 0.6236,
+    "cross_entropy": 1.0483
+  },
+  "gradient_boosting": {
+    "accuracy": 0.6157,
+    "balanced_accuracy": 0.4392,
+    "macro_f1": 0.4345,
+    "weighted_f1": 0.6193,
+    "cross_entropy": 1.0519
+  },
+  "active_model": "gradient_boosting",
+  "winner_by": {
+    "accuracy": "baseline",
+    "balanced_accuracy": "gradient_boosting",
+    "macro_f1": "gradient_boosting"
+  },
+  "trained_at": "2026-12-03"
+}
