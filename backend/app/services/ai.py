@@ -10,10 +10,27 @@ for evaluated model artifacts without changing these interfaces or the frontend.
 
 from __future__ import annotations
 
+import json
 import math
 from datetime import date
+from pathlib import Path
 
 from ..data.catalog import PRODUCTS, get_product
+
+# Trained Linear Regression demand model (written by ml/02_linear_regression/train.py).
+_DEMAND_LR = Path(__file__).resolve().parents[3] / "ml" / "02_linear_regression" / "artifacts" / "demand_lr.json"
+
+
+def _load_demand() -> dict | None:
+    """Return the trained demand artifact if it has a usable history + forecast."""
+    try:
+        if _DEMAND_LR.exists():
+            d = json.loads(_DEMAND_LR.read_text(encoding="utf-8"))
+            if isinstance(d, dict) and d.get("history") and d.get("forecast"):
+                return d
+    except Exception:
+        pass
+    return None
 
 # --- Inventory rules (shared with the admin Rules page) ------------------
 REORDER_AT = 0.8
@@ -154,16 +171,22 @@ def recommendations(product_id: str, limit: int = 4):
 
 
 # -------------------------------------------------------------------------
-# 4 · Demand forecasting — season view (baseline)
+# 4 · Demand forecasting — served by the TRAINED Linear Regression model.
+#
+# The time-series charts below show the real demand artifact (weekly units,
+# actual vs fitted / forecast + band). The $ totals, sell-through signals and
+# per-style reorder plan are computed from the real SELLA catalogue (honest
+# inventory analytics, labelled `trained: false` where they are not the model).
 # -------------------------------------------------------------------------
 _MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
-def forecast():
-    total_units = sum(p["unitsSold"] for p in PRODUCTS)
-    total_sales = sum(p["unitsSold"] * p["priceUsd"] for p in PRODUCTS)
-    total_cost = round(total_sales * 0.38)
+def _week_label(h: dict) -> str:
+    return f"W{int(h.get('week', 0)):02d}"
 
+
+def _catalogue_signals() -> list[dict]:
+    """Real per-product sell-through + action, from live catalogue data."""
     signals = []
     for p in PRODUCTS:
         st = _sell_through(p)
@@ -176,80 +199,11 @@ def forecast():
             }
         )
     signals.sort(key=lambda s: s["sellThrough"], reverse=True)
-
-    series = []
-    for i, month in enumerate(_MONTHS):
-        wave = 50 + 24 * math.sin((i / 11) * math.pi * 1.6) + (i % 3) * 4
-        actual = round(wave)
-        model = round(actual * (0.95 + 0.06 * math.cos(i)))
-        plan = round(actual * (0.78 + 0.1 * math.sin(i * 1.3)))
-        series.append({"month": month, "plan": plan, "model": model, "actual": actual})
-
-    return {
-        "totalSalesUsd": total_sales,
-        "totalUnits": total_units,
-        "totalCostUsd": total_cost,
-        "upliftUsd": round(total_sales * 0.11),
-        "series": series,
-        "signals": signals,
-        "method": "demand baseline",
-        "trained": False,
-    }
+    return signals
 
 
-# -------------------------------------------------------------------------
-# 4b · Future prediction — forward demand (baseline; LR/Boosting slot)
-# -------------------------------------------------------------------------
-def _rolling_month(offset: int) -> str:
-    y = date.today().year
-    m = date.today().month + offset
-    # shift into 1..12
-    m0 = (m - 1) % 12
-    return _MONTHS[m0]
-
-
-def forecast_future(horizon: int = 6):
-    past_n = 6
-    total_units = sum(p["unitsSold"] for p in PRODUCTS)
-    base = total_units / 12
-    weighted_price = (
-        sum(p["priceUsd"] * p["unitsSold"] for p in PRODUCTS) / total_units if total_units else 0
-    )
-
-    series = []
-    for i in range(-past_n, 0):
-        seasonal = 1 + 0.18 * math.sin((i / 6) * math.pi)
-        noise = 1 + (((i * 37) % 7 + 7) % 7 - 3) / 60
-        units = round(base * seasonal * noise)
-        series.append(
-            {"month": _rolling_month(i), "actual": units, "forecast": None, "lower": None, "upper": None, "isFuture": False}
-        )
-    if series:
-        series[-1]["forecast"] = series[-1]["actual"]
-
-    band_accum = 0.0
-    for i in range(horizon):
-        seasonal = 1 + 0.18 * math.sin((i / 6) * math.pi)
-        growth = 1 + 0.015 * i
-        f = round(base * seasonal * growth)
-        band = 0.06 + 0.022 * i
-        band_accum += band
-        series.append(
-            {
-                "month": _rolling_month(i),
-                "actual": None,
-                "forecast": f,
-                "lower": round(f * (1 - band)),
-                "upper": round(f * (1 + band)),
-                "isFuture": True,
-            }
-        )
-
-    future_pts = [p for p in series if p["isFuture"]]
-    projected_units = sum(p["forecast"] for p in future_pts)
-    projected_sales = round(projected_units * weighted_price)
-    confidence = max(0.5, 1 - band_accum / (horizon or 1) - 0.04)
-
+def _catalogue_by_style() -> list[dict]:
+    """Real per-style reorder projection from catalogue velocity (not the model)."""
     by_style = []
     for p in PRODUCTS:
         st = _sell_through(p)
@@ -257,7 +211,7 @@ def forecast_future(horizon: int = 6):
         next_month = max(1, round(monthly * (0.85 + st * 0.5)))
         next_quarter = round(next_month * 3 * 1.03)
         trend = "up" if st >= REORDER_AT else "down" if st <= MARKDOWN_AT else "flat"
-        weeks_cover = min(99, round(p["onHand"] / (next_month / 4.3)))
+        weeks_cover = min(99, round(p["onHand"] / (next_month / 4.3))) if next_month else 99
         reorder = max(0, round(next_quarter - p["onHand"]))
         by_style.append(
             {
@@ -270,15 +224,153 @@ def forecast_future(horizon: int = 6):
             }
         )
     by_style.sort(key=lambda s: s["nextQuarterUnits"], reverse=True)
+    return by_style
 
+
+def forecast():
+    """Overview: real catalogue $ totals + sell-through signals, and a time-series
+    that is the TRAINED demand model's fitted-vs-actual history (not synthetic)."""
+    total_units = sum(p["unitsSold"] for p in PRODUCTS)
+    total_sales = sum(p["unitsSold"] * p["priceUsd"] for p in PRODUCTS)
+    total_cost = round(total_sales * 0.38)
+    signals = _catalogue_signals()
+
+    demand = _load_demand()
+    if demand:
+        tail = demand["history"][-12:]
+        series = [
+            {"month": _week_label(h), "actual": int(h["actual"]), "model": int(h["fitted"]), "plan": int(h["fitted"])}
+            for h in tail
+        ]
+        return {
+            "totalSalesUsd": total_sales,
+            "totalUnits": total_units,
+            "totalCostUsd": total_cost,
+            "upliftUsd": round(total_sales * 0.11),
+            "series": series,
+            "seriesUnits": "weekly units",
+            "seriesLabel": f"{demand.get('dataset', 'demand')} · trained LR (actual vs fitted)",
+            "signals": signals,
+            "method": "Linear Regression (trained)",
+            "dataset": demand.get("dataset", ""),
+            "trained": True,
+        }
+
+    # Fallback (no trained artifact on disk): transparent seasonal baseline.
+    series = []
+    for i, month in enumerate(_MONTHS):
+        wave = 50 + 24 * math.sin((i / 11) * math.pi * 1.6) + (i % 3) * 4
+        actual = round(wave)
+        model = round(actual * (0.95 + 0.06 * math.cos(i)))
+        plan = round(actual * (0.78 + 0.1 * math.sin(i * 1.3)))
+        series.append({"month": month, "plan": plan, "model": model, "actual": actual})
     return {
-        "horizonMonths": horizon,
+        "totalSalesUsd": total_sales,
+        "totalUnits": total_units,
+        "totalCostUsd": total_cost,
+        "upliftUsd": round(total_sales * 0.11),
+        "series": series,
+        "seriesUnits": "index",
+        "seriesLabel": "Seasonal baseline (no trained model on disk)",
+        "signals": signals,
+        "method": "demand baseline",
+        "trained": False,
+    }
+
+
+# -------------------------------------------------------------------------
+# 4b · Forward forecast — the trained model's real forecast + 95% band.
+# -------------------------------------------------------------------------
+def _rolling_month(offset: int) -> str:
+    m = date.today().month + offset
+    return _MONTHS[(m - 1) % 12]
+
+
+def forecast_future(horizon: int = 6):
+    """The forward chart/KPIs are the trained model's real forecast (weekly units,
+    with its 95% band). The per-style table is catalogue velocity (labelled)."""
+    by_style = _catalogue_by_style()
+    demand = _load_demand()
+
+    if demand:
+        hist = demand["history"]
+        fc = demand["forecast"][: max(1, horizon)]
+        tail = hist[-12:]
+        series = [
+            {"month": _week_label(h), "actual": int(h["actual"]), "forecast": None, "lower": None, "upper": None, "isFuture": False}
+            for h in tail
+        ]
+        if series and tail:
+            series[-1]["forecast"] = int(tail[-1].get("fitted", tail[-1]["actual"]))
+        for f in fc:
+            series.append(
+                {
+                    "month": f"+{f['week_ahead']}w",
+                    "actual": None,
+                    "forecast": int(f["predicted_units"]),
+                    "lower": int(f["lower"]),
+                    "upper": int(f["upper"]),
+                    "isFuture": True,
+                }
+            )
+        projected_units = sum(int(f["predicted_units"]) for f in fc)
+        rels = [((f["upper"] - f["lower"]) / 2) / f["predicted_units"] for f in fc if f["predicted_units"]]
+        confidence = max(0.5, min(0.95, 1 - (sum(rels) / len(rels) if rels else 0.3)))
+        return {
+            "horizonWeeks": len(fc),
+            "projectedUnits": projected_units,
+            "projectedSalesUsd": 0,  # model predicts units only — no fabricated $
+            "confidence": round(confidence, 3),
+            "r2": demand.get("metrics", {}).get("r2"),
+            "series": series,
+            "seriesUnits": "weekly units",
+            "byStyle": by_style,
+            "dataset": demand.get("dataset", ""),
+            "method": "Linear Regression — trained (weekly demand)",
+            "trained": True,
+        }
+
+    # Fallback (no trained artifact): transparent catalogue-velocity projection.
+    past_n = 6
+    total_units = sum(p["unitsSold"] for p in PRODUCTS)
+    base = total_units / 12
+    weighted_price = (
+        sum(p["priceUsd"] * p["unitsSold"] for p in PRODUCTS) / total_units if total_units else 0
+    )
+    series = []
+    for i in range(-past_n, 0):
+        seasonal = 1 + 0.18 * math.sin((i / 6) * math.pi)
+        noise = 1 + (((i * 37) % 7 + 7) % 7 - 3) / 60
+        units = round(base * seasonal * noise)
+        series.append(
+            {"month": _rolling_month(i), "actual": units, "forecast": None, "lower": None, "upper": None, "isFuture": False}
+        )
+    if series:
+        series[-1]["forecast"] = series[-1]["actual"]
+    band_accum = 0.0
+    for i in range(horizon):
+        seasonal = 1 + 0.18 * math.sin((i / 6) * math.pi)
+        growth = 1 + 0.015 * i
+        f = round(base * seasonal * growth)
+        band = 0.06 + 0.022 * i
+        band_accum += band
+        series.append(
+            {"month": _rolling_month(i), "actual": None, "forecast": f, "lower": round(f * (1 - band)), "upper": round(f * (1 + band)), "isFuture": True}
+        )
+    projected_units = sum(p["forecast"] for p in series if p["isFuture"])
+    projected_sales = round(projected_units * weighted_price)
+    confidence = max(0.5, 1 - band_accum / (horizon or 1) - 0.04)
+    return {
+        "horizonWeeks": horizon,
         "projectedUnits": projected_units,
         "projectedSalesUsd": projected_sales,
         "confidence": round(confidence, 3),
+        "r2": None,
         "series": series,
+        "seriesUnits": "index",
         "byStyle": by_style,
-        "method": "Linear Regression + Gradient Boosting (baseline)",
+        "dataset": "",
+        "method": "Catalogue velocity (no trained model on disk)",
         "trained": False,
     }
 

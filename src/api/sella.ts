@@ -372,9 +372,15 @@ export interface ForecastResult {
   totalUnits: number;
   totalCostUsd: number;
   upliftUsd: number;
-  /** 12 months: naive plan vs SELLA model vs actuals (indexed 0..100). */
+  /** Trained demand model: actual vs fitted weekly units (`model` = fitted). */
   series: { month: string; plan: number; model: number; actual: number }[];
   signals: StyleSignal[];
+  /** True when the series comes from the trained Linear Regression artifact. */
+  trained?: boolean;
+  /** Caption for the series chart, e.g. the dataset it was trained on. */
+  seriesLabel?: string;
+  /** Unit of the series values, e.g. "weekly units". */
+  seriesUnits?: string;
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -420,6 +426,9 @@ interface RemoteForecast {
   upliftUsd: number;
   series: ForecastResult['series'];
   signals: { productId: string; sellThrough: number; action: AlertAction; nextMonthUnits: number }[];
+  trained?: boolean;
+  seriesLabel?: string;
+  seriesUnits?: string;
 }
 
 export async function forecast(): Promise<ForecastResult> {
@@ -434,13 +443,17 @@ export async function forecast(): Promise<ForecastResult> {
       })
       .filter((s): s is StyleSignal => Boolean(s));
     return {
-      source: 'model',
+      // Only the trained artifact counts as "model"; the seasonal baseline is a heuristic.
+      source: remote.trained ? 'model' : 'heuristic',
       totalSalesUsd: remote.totalSalesUsd,
       totalUnits: remote.totalUnits,
       totalCostUsd: remote.totalCostUsd,
       upliftUsd: remote.upliftUsd,
       series: remote.series,
       signals,
+      trained: remote.trained,
+      seriesLabel: remote.seriesLabel,
+      seriesUnits: remote.seriesUnits,
     };
   }
   return heuristicForecast();
@@ -481,15 +494,21 @@ export interface StyleProjection {
 
 export interface FutureForecast {
   source: Source;
-  horizonMonths: number;
+  horizonWeeks: number;
   projectedUnits: number;
   projectedSalesUsd: number;
   /** Mean confidence across the horizon (0..1). */
   confidence: number;
+  /** Test R² of the trained model (null for the heuristic fallback). */
+  r2: number | null;
   series: FuturePoint[];
   byStyle: StyleProjection[];
-  /** ML method that produces / will produce this forecast. */
+  /** ML method that produces this forecast. */
   method: string;
+  /** Dataset the trained model was fit on (empty for the heuristic). */
+  dataset: string;
+  /** Unit of the forecast values, e.g. "weekly units". */
+  seriesUnits: string;
 }
 
 function rollingMonth(offset: number): string {
@@ -555,21 +574,25 @@ function heuristicFuture(horizon: number): FutureForecast {
 
   return {
     source: 'heuristic',
-    horizonMonths: horizon,
+    horizonWeeks: horizon,
     projectedUnits,
     projectedSalesUsd,
     confidence,
+    r2: null,
     series,
     byStyle,
-    method: 'Linear Regression + Gradient Boosting',
+    method: 'Catalogue velocity (no trained model)',
+    dataset: '',
+    seriesUnits: 'index',
   };
 }
 
 interface RemoteFuture {
-  horizonMonths: number;
+  horizonWeeks: number;
   projectedUnits: number;
   projectedSalesUsd: number;
   confidence: number;
+  r2: number | null;
   series: FuturePoint[];
   byStyle: {
     productId: string;
@@ -580,6 +603,9 @@ interface RemoteFuture {
     recommendedReorder: number;
   }[];
   method: string;
+  dataset?: string;
+  seriesUnits?: string;
+  trained?: boolean;
 }
 
 export async function predictFuture(horizon = 6): Promise<FutureForecast> {
@@ -601,14 +627,17 @@ export async function predictFuture(horizon = 6): Promise<FutureForecast> {
       })
       .filter((s): s is StyleProjection => Boolean(s));
     return {
-      source: 'model',
-      horizonMonths: remote.horizonMonths,
+      source: remote.trained ? 'model' : 'heuristic',
+      horizonWeeks: remote.horizonWeeks,
       projectedUnits: remote.projectedUnits,
       projectedSalesUsd: remote.projectedSalesUsd,
       confidence: remote.confidence,
+      r2: remote.r2 ?? null,
       series: remote.series,
       byStyle,
       method: remote.method,
+      dataset: remote.dataset ?? '',
+      seriesUnits: remote.seriesUnits ?? 'weekly units',
     };
   }
   return heuristicFuture(horizon);

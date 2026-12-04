@@ -8,7 +8,7 @@ import {
   type FuturePoint,
   type Trend,
 } from '../api/sella';
-import { compactNum, compactUsd, usd } from '../lib/format';
+import { compactNum } from '../lib/format';
 import { ProductMedia } from '../components/ProductMedia';
 
 const HORIZONS = [3, 6, 12];
@@ -47,7 +47,8 @@ export function AdminForecast() {
         <div>
           <h1 className="display text-4xl text-[#1a1714] sm:text-5xl">Future Forecast</h1>
           <p className="mt-1 text-sm text-stone-500">
-            Projected demand for the next {horizon} months, with a confidence band and reorder plan.
+            Trained demand model: the next {horizon} weeks of weekly units, with a 95% confidence
+            band. The reorder plan below is derived from catalogue velocity.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -61,20 +62,20 @@ export function AdminForecast() {
                 horizon === h ? 'border-[#1a1714] bg-[#1a1714] text-[#f4f1ea]' : 'bg-white text-[#1a1714] hover:border-[#1a1714]'
               }`}
             >
-              {h}M
+              {h}W
             </button>
           ))}
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs — real metrics from the trained demand model */}
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Kpi
-          label={`Projected sales · next ${horizon}M`}
-          value={data ? compactUsd(data.projectedSalesUsd) : '—'}
+          label={`Projected units · next ${horizon}W`}
+          value={data ? compactNum(data.projectedUnits) : '—'}
           accent
         />
-        <Kpi label={`Projected units · next ${horizon}M`} value={data ? compactNum(data.projectedUnits) : '—'} />
+        <Kpi label="R² (test)" value={data && data.r2 != null ? data.r2.toFixed(3) : '—'} />
         <Kpi label="Forecast confidence" value={data ? `${Math.round(data.confidence * 100)}%` : '—'} />
         <Kpi label="Method" value={data ? data.method : '—'} small badge={data?.source} />
       </div>
@@ -83,7 +84,7 @@ export function AdminForecast() {
       <div className="mt-5 border bg-white p-6 hairline sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#1a1714]">
-            Monthly units — history &amp; forecast
+            Weekly units — history &amp; forecast
           </p>
           <div className="flex flex-wrap items-center gap-4 text-[0.7rem] text-stone-500">
             <Legend color="#1a1714" label="Actual" />
@@ -154,9 +155,9 @@ export function AdminForecast() {
       <DemandModelCard demand={demand} />
 
       <p className="mt-6 text-xs text-stone-400">
-        The per-style projections above are derived on-device from catalogue velocity and
-        seasonality. The Linear Regression demand model below is trained on real weekly demand with
-        time-aware validation; it reports the dataset it was trained on.
+        The forecast chart above is the trained Linear Regression demand model (real weekly units +
+        95% band, time-aware validation). The per-style reorder table is derived from catalogue
+        velocity — real inventory maths, not the model. Model details below.
       </p>
     </div>
   );
@@ -213,7 +214,7 @@ function DemandModelCard({ demand }: { demand: DemandModel | null }) {
         />
       </div>
       <p className="mt-3 text-[0.68rem] text-stone-400">
-        Cubic trend + yearly seasonality, trained on {source} weekly units with time-aware
+        Trend + yearly seasonality, trained on {source} weekly units with time-aware
         (chronological) validation — no leakage from future weeks into the fit.
         {demand.dataset_note ? ` ${demand.dataset_note}` : ''}
       </p>

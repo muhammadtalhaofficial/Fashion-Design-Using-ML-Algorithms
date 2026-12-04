@@ -68,14 +68,16 @@ export function AdminOverview() {
             <LineChart className="h-4 w-4" />
           </span>
           <div>
-            <p className="eyebrow text-[#43765a]">Projected sales · next 6 months</p>
+            <p className="eyebrow text-[#43765a]">
+              Projected demand · next {future ? future.horizonWeeks : 6} weeks
+            </p>
             <p className="mt-0.5 flex items-baseline gap-2">
               <span className="display text-2xl text-[#1a1714] sm:text-3xl">
-                {future ? compactUsd(future.projectedSalesUsd) : '—'}
+                {future ? `${compactNum(future.projectedUnits)}` : '—'}
               </span>
               {future && (
                 <span className="text-xs text-stone-500 tabular-nums">
-                  {compactNum(future.projectedUnits)} units · {Math.round(future.confidence * 100)}% confidence
+                  {future.seriesUnits} · {Math.round(future.confidence * 100)}% confidence
                 </span>
               )}
             </p>
@@ -90,14 +92,15 @@ export function AdminOverview() {
       {/* Chart */}
       <div className="mt-6 overflow-hidden rounded-sm bg-[#1d1b18] p-6 text-[#f4f1ea] sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-5 text-xs">
-            <span className="border-b border-[#f4f1ea] pb-1">Overview</span>
-            <span className="pb-1 text-stone-400">Mis-sales / Overstock</span>
+          <div className="flex flex-col gap-0.5 text-xs">
+            <span className="border-b border-[#f4f1ea] pb-1 font-medium">
+              Trained demand model — weekly units
+            </span>
+            {data?.seriesLabel && <span className="pt-1 text-[0.68rem] text-stone-400">{data.seriesLabel}</span>}
           </div>
           <div className="flex flex-wrap items-center gap-4 text-[0.7rem] text-stone-300">
-            <Legend color="#8c8ff0" label="Your plan" dash />
-            <Legend color="#6c9a7f" label="SELLA prediction" />
-            <Legend color="#e8e1d5" label="Actual sales" area />
+            <Legend color="#e8e1d5" label="Actual" area />
+            <Legend color="#6c9a7f" label="Model (fitted)" />
           </div>
         </div>
         {data ? <ForecastChart series={data.series} /> : <div className="h-64 animate-pulse rounded bg-white/5" />}
@@ -146,9 +149,9 @@ export function AdminOverview() {
       {models && <ModelComparisonCard data={models} />}
 
       <p className="mt-8 text-xs text-stone-400">
-        Forecasts and sell-through are computed by the demand model (Linear Regression / Boosting).
-        Until the trained artifacts are connected, figures are derived on-device from catalogue
-        velocity — the panel upgrades automatically when the backend serves live predictions.
+        The demand chart is the trained Linear Regression model (weekly units, actual vs fitted).
+        Sales/units/cost totals and the sell-through alerts are computed from the live SELLA
+        catalogue. The fit-model table below reports the six classifiers trained from scratch.
       </p>
     </div>
   );
@@ -288,53 +291,49 @@ function SourceBadge({ source }: { source: 'model' | 'heuristic' }) {
   );
 }
 
-const MONTH_SEASONS: { at: number; label: string }[] = [
-  { at: 0.5, label: 'Winter' },
-  { at: 3.5, label: 'Spring' },
-  { at: 6.0, label: 'Summer' },
-  { at: 9.0, label: 'Fall' },
-];
-
 function ForecastChart({ series }: { series: ForecastResult['series'] }) {
   const W = 1000;
   const H = 300;
-  const padX = 20;
+  const padX = 40;
   const padY = 24;
   const n = series.length;
-  const x = (i: number) => padX + (i / (n - 1)) * (W - padX * 2);
-  const y = (v: number) => padY + (1 - v / 100) * (H - padY * 2);
+
+  // Dynamic y-scale: the trained model's weekly units are far larger than the
+  // old 0..100 index, so derive the ceiling from the data.
+  const maxRaw = Math.max(1, ...series.flatMap((s) => [s.actual, s.model]));
+  const step = Math.pow(10, Math.floor(Math.log10(maxRaw)) - 1) || 1;
+  const maxY = Math.ceil((maxRaw * 1.1) / step) * step;
+
+  const x = (i: number) => padX + (i / Math.max(1, n - 1)) * (W - padX * 2);
+  const y = (v: number) => padY + (1 - v / maxY) * (H - padY * 2);
 
   const actualArea =
     `M ${x(0)} ${H - padY} ` +
     series.map((s, i) => `L ${x(i)} ${y(s.actual)}`).join(' ') +
     ` L ${x(n - 1)} ${H - padY} Z`;
   const modelLine = series.map((s, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(s.model)}`).join(' ');
-  const planLine = series.map((s, i) => `${i === 0 ? 'M' : 'L'} ${x(i)} ${y(s.plan)}`).join(' ');
+
+  const gridVals = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxY * f));
+  const compact = (v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : `${v}`);
 
   return (
     <div className="w-full">
-      <svg viewBox={`0 0 ${W} ${H + 42}`} className="w-full" role="img" aria-label="Demand forecast chart">
-        {[0, 25, 50, 75, 100].map((g) => (
-          <line key={g} x1={padX} x2={W - padX} y1={y(g)} y2={y(g)} stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+      <svg viewBox={`0 0 ${W} ${H + 24}`} className="w-full" role="img" aria-label="Trained demand model: actual vs fitted weekly units">
+        {gridVals.map((g) => (
+          <g key={g}>
+            <line x1={padX} x2={W - padX} y1={y(g)} y2={y(g)} stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
+            <text x={0} y={y(g) + 4} fontSize="11" fill="rgba(244,241,234,0.4)">{compact(g)}</text>
+          </g>
         ))}
         <path d={actualArea} fill="rgba(232,225,213,0.18)" />
-        <path d={planLine} fill="none" stroke="#8c8ff0" strokeWidth="2" strokeDasharray="5 5" opacity="0.9" />
         <path d={modelLine} fill="none" stroke="#6c9a7f" strokeWidth="2.5" />
         {series.map((s, i) => (
           <circle key={i} cx={x(i)} cy={y(s.model)} r="3" fill="#6c9a7f" />
         ))}
         {series.map((s, i) => (
-          <text key={s.month} x={x(i)} y={H - 2} textAnchor="middle" fontSize="12" fill="rgba(244,241,234,0.6)">
+          <text key={s.month} x={x(i)} y={H - 2} textAnchor="middle" fontSize="11" fill="rgba(244,241,234,0.6)">
             {s.month}
           </text>
-        ))}
-        {MONTH_SEASONS.map((m) => (
-          <g key={m.label}>
-            <circle cx={x(m.at)} cy={H + 22} r="2.5" fill="rgba(244,241,234,0.5)" />
-            <text x={x(m.at) + 8} y={H + 26} fontSize="11" fill="rgba(244,241,234,0.45)">
-              {m.label} 2024
-            </text>
-          </g>
         ))}
       </svg>
     </div>
