@@ -705,4 +705,99 @@ export async function tryOn(req: TryOnRequest): Promise<TryOnResult> {
   };
 }
 
+/* ----------------------------------------------------------------------- */
+/* 6 · Admin analytics  (sentiment · segments · sales)                       */
+/* ----------------------------------------------------------------------- */
+
+export interface SentimentSummary {
+  dataset: string;
+  reviews: number;
+  metrics: { accuracy: number; macro_f1: number };
+  distribution: { negative: number; neutral: number; positive: number };
+  top_issues: { theme: string; reviews: number; pct_of_negative: number }[];
+  top_negative_words: string[];
+  negative_reviews: number;
+  note: string;
+}
+
+export async function getSentiment(): Promise<SentimentSummary | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/ai/sentiment`);
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d && d.status === 'ok' ? (d as SentimentSummary) : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface SentimentPrediction {
+  label: 'negative' | 'neutral' | 'positive';
+  probabilities: { negative: number; neutral: number; positive: number };
+}
+
+export async function predictSentiment(text: string): Promise<SentimentPrediction | null> {
+  const remote = await postJson<{ status?: string } & SentimentPrediction>('/api/ai/sentiment-predict', { text });
+  return remote && remote.status === 'ok' ? remote : null;
+}
+
+export interface CustomerSegment {
+  id: number;
+  label: string;
+  size: number;
+  pct: number;
+  avg_age: number;
+  active_pct: number;
+  news_pct: number;
+  club_pct: number;
+}
+
+export interface SegmentsResult {
+  k: number;
+  customers: number;
+  dataset: string;
+  segments: CustomerSegment[];
+}
+
+export async function getSegments(): Promise<SegmentsResult | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/ai/segments`);
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d && d.status === 'ok' ? (d as SegmentsResult) : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface Seller {
+  article_id: string;
+  name: string;
+  type: string;
+  units: number;
+  revenue: number;
+}
+
+export interface SalesResult {
+  dataset: string;
+  total_transactions: number;
+  distinct_articles_sold: number;
+  monthly: { month: string; units: number; revenue: number }[];
+  best_month: { month: string; units: number; revenue: number } | null;
+  top_sellers: Seller[];
+  least_sellers: Seller[];
+  top_types: { type: string; units: number }[];
+}
+
+export async function getSales(): Promise<SalesResult | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/ai/sales`);
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d && d.status === 'ok' ? (d as SalesResult) : null;
+  } catch {
+    return null;
+  }
+}
+
 export { API_BASE };

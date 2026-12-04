@@ -1,0 +1,58 @@
+{
+  "model": "kmeans",
+  "task": "customer segmentation",
+  "dataset": "H&M Personalized Fashion Recommendations \u2014 customers.csv (Kaggle)",
+  "k": 4,
+  "customers": 400000,
+  "features": [
+    "age (standardized)",
+    "active_flag",
+    "fashion_news_engaged",
+    "club_active"
+  ],
+  "age_mean": 36.39,
+  "age_std": 14.32,
+  "segments": [
+    {
+      "id": 1,
+      "label": "Young \u00b7 low-engagement",
+      "size": 162831,
+      "pct": 40.7,
+      "avg_age": 26.5,
+      "active_pct": 0.0,
+      "news_pct": 0.0,
+      "club_pct": 92.8
+    },
+    {
+      "id": 3,
+      "label": "Older \u00b7 low-engagement",
+      "size": 97198,
+      "pct": 24.3,
+      "avg_age": 52.1,
+      "active_pct": 0.0,
+      "news_pct": 0.7,
+      "club_pct": 86.8
+    },
+    {
+      "id": 0,
+      "label": "Young \u00b7 highly engaged",
+      "size": 82717,
+      "pct": 20.7,
+      "avg_age": 26.0,
+      "active_pct": 96.7,
+      "news_pct": 99.9,
+      "club_pct": 99.3
+    },
+    {
+      "id": 2,
+      "label": "Older \u00b7 highly engaged",
+      "size": 57254,
+      "pct": 14.3,
+      "avg_age": 53.0,
+      "active_pct": 98.7,
+      "news_pct": 100.0,
+      "club_pct": 97.9
+    }
+  ],
+  "trained_at": "2026-12-05"
+}

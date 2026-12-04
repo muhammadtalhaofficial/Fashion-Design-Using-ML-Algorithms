@@ -11,6 +11,7 @@ import { TryVirtually } from './pages/TryVirtually';
 import { AdminLayout } from './admin/AdminLayout';
 import { AdminOverview } from './admin/AdminOverview';
 import { AdminForecast } from './admin/AdminForecast';
+import { AdminAnalytics } from './admin/AdminAnalytics';
 import { AdminInventory } from './admin/AdminInventory';
 import { AdminProducts } from './admin/AdminProducts';
 import { AdminRules } from './admin/AdminRules';
@@ -28,6 +29,7 @@ function AdminApp() {
   if (path === '/admin/forecast') page = <AdminForecast />;
   else if (path === '/admin/inventory') page = <AdminInventory />;
   else if (path === '/admin/products') page = <AdminProducts />;
+  else if (path === '/admin/analytics') page = <AdminAnalytics />;
   else if (path === '/admin/rules') page = <AdminRules />;
   return <AdminLayout>{page}</AdminLayout>;
 }

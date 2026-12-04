@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from .config import settings
 from .schemas.ai import (
@@ -12,6 +13,7 @@ from .schemas.ai import (
     FitSizeRequest,
 )
 from .services import ai
+from .services import analytics
 from .services import fit_model
 from .services import fit_tree
 from .services import fit_forest
@@ -160,6 +162,34 @@ def ai_demand_model():
     if _DEMAND_LR.exists():
         return json.loads(_DEMAND_LR.read_text(encoding="utf-8"))
     return {"status": "unavailable"}
+
+
+@app.get("/api/ai/sentiment")
+def ai_sentiment():
+    """Review-sentiment summary: distribution, metrics and top issues (trained NB)."""
+    return analytics.sentiment_summary()
+
+
+class SentimentTextRequest(BaseModel):
+    text: str = ""
+
+
+@app.post("/api/ai/sentiment-predict")
+def ai_sentiment_predict(payload: SentimentTextRequest):
+    """Classify arbitrary feedback text with the trained Naive Bayes model."""
+    return analytics.predict_sentiment(payload.text)
+
+
+@app.get("/api/ai/segments")
+def ai_segments():
+    """K-Means customer segments (trained on H&M customers.csv)."""
+    return analytics.segments()
+
+
+@app.get("/api/ai/sales")
+def ai_sales():
+    """Monthly sales + top/least sellers (aggregated from H&M transactions)."""
+    return analytics.sales()
 
 
 @app.post("/api/ai/fit-size")

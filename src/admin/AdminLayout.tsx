@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import {
+  BarChart3,
   LayoutDashboard,
   LineChart,
   LogOut,
@@ -14,6 +15,7 @@ import { useAdminAuth } from './auth';
 const NAV = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard },
   { label: 'Forecast', to: '/admin/forecast', icon: LineChart },
+  { label: 'Analytics', to: '/admin/analytics', icon: BarChart3 },
   { label: 'Inventory', to: '/admin/inventory', icon: Package },
   { label: 'Products', to: '/admin/products', icon: PackagePlus },
   { label: 'Rules', to: '/admin/rules', icon: SlidersHorizontal },
