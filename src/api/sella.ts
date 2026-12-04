@@ -271,9 +271,9 @@ const FAMILY_DISTANCE: Record<string, Record<string, number>> = {
 
 // Garment roles so a bottom is completed by tops/layers, not another bottom.
 const CATEGORY_ROLE: Record<string, string> = {
-  trousers: 'bottom', trouser: 'bottom', jeans: 'bottom', shalwar: 'bottom',
+  trousers: 'bottom', trouser: 'bottom', jeans: 'bottom', shalwar: 'bottom', lehenga: 'bottom',
   shirts: 'top', shirt: 'top', knitwear: 'top', kurta: 'top', tops: 'top',
-  'shalwar kameez': 'top',
+  'shalwar kameez': 'top', dresses: 'top', sherwani: 'top',
   outerwear: 'layer', tailoring: 'layer', waistcoat: 'layer',
   accessories: 'accessory', accessory: 'accessory',
 };

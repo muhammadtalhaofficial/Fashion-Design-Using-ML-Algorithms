@@ -120,8 +120,9 @@ _FAMILY_DISTANCE = {
 # not by another bottom. Categories map to one role; complementary roles pair.
 _CATEGORY_ROLE = {
     "trousers": "bottom", "trouser": "bottom", "jeans": "bottom", "shalwar": "bottom",
+    "lehenga": "bottom",
     "shirts": "top", "shirt": "top", "knitwear": "top", "kurta": "top", "tops": "top",
-    "shalwar kameez": "top",
+    "shalwar kameez": "top", "dresses": "top", "sherwani": "top",
     "outerwear": "layer", "tailoring": "layer", "waistcoat": "layer",
     "accessories": "accessory", "accessory": "accessory",
 }
