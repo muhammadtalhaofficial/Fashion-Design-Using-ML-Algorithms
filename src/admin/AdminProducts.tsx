@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PackagePlus, Trash2, ExternalLink, Check } from 'lucide-react';
+import { PackagePlus, Trash2, ExternalLink, Check, ImagePlus, X } from 'lucide-react';
 import { CATEGORIES, type Category } from '../data/products';
 import {
   addCustomProduct,
@@ -23,12 +23,40 @@ const EMPTY = {
   colorName: 'White',
   colorSwatch: '#f3f1ea',
   colorFamily: 'neutral' as RawCustomProduct['colorFamily'],
+  image: '' as string,
 };
+
+/** Resize an uploaded image to a data URL small enough for localStorage. */
+function resizeImage(file: File, maxEdge = 720, quality = 0.82): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject(new Error('no canvas'));
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = reader.result as string;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
 export function AdminProducts() {
   const [form, setForm] = useState({ ...EMPTY });
   const [items, setItems] = useState<RawCustomProduct[]>([]);
   const [added, setAdded] = useState<string | null>(null);
+  const [imgError, setImgError] = useState<string | null>(null);
 
   useEffect(() => setItems(getRawCustomProducts()), []);
 
@@ -164,6 +192,41 @@ export function AdminProducts() {
                 />
               </div>
             </div>
+
+            <Field label="Product image (optional)">
+              {form.image ? (
+                <div className="flex items-center gap-3">
+                  <img src={form.image} alt="Upload preview" className="h-16 w-14 rounded-sm object-cover ring-1 ring-black/10" />
+                  <button
+                    type="button"
+                    onClick={() => set('image', '')}
+                    className="flex items-center gap-1 text-xs text-stone-500 hover:text-[#a4524a]"
+                  >
+                    <X className="h-3.5 w-3.5" /> Remove image
+                  </button>
+                </div>
+              ) : (
+                <label className="flex cursor-pointer items-center justify-center gap-2 border border-dashed bg-white px-3 py-3 text-xs text-stone-500 hairline hover:border-[#1a1714]">
+                  <ImagePlus className="h-4 w-4" /> Upload a photo
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        set('image', await resizeImage(file));
+                        setImgError(null);
+                      } catch {
+                        setImgError('Could not read that image.');
+                      }
+                    }}
+                  />
+                </label>
+              )}
+              {imgError && <p className="mt-1 text-xs text-[#a4524a]">{imgError}</p>}
+            </Field>
           </div>
 
           <button
@@ -183,11 +246,15 @@ export function AdminProducts() {
               className="relative flex aspect-[4/5] max-h-64 items-center justify-center overflow-hidden rounded-sm"
               style={{ background: `linear-gradient(145deg,#efeae0,#e4ddce 55%,${form.colorSwatch} 150%)` }}
             >
-              <div className="text-center">
-                <p className="eyebrow text-stone-500">{form.category}</p>
-                <p className="display text-2xl text-[#1a1714]">{form.name || 'Product name'}</p>
-                <span className="mt-2 inline-block h-4 w-4 rounded-full ring-1 ring-black/10" style={{ backgroundColor: form.colorSwatch }} />
-              </div>
+              {form.image ? (
+                <img src={form.image} alt={form.name || 'Product preview'} className="h-full w-full object-cover" />
+              ) : (
+                <div className="text-center">
+                  <p className="eyebrow text-stone-500">{form.category}</p>
+                  <p className="display text-2xl text-[#1a1714]">{form.name || 'Product name'}</p>
+                  <span className="mt-2 inline-block h-4 w-4 rounded-full ring-1 ring-black/10" style={{ backgroundColor: form.colorSwatch }} />
+                </div>
+              )}
             </div>
             <div className="mt-3 flex items-center justify-between">
               <span className="text-sm text-stone-500">{form.tagline || 'Tagline'}</span>
@@ -204,7 +271,11 @@ export function AdminProducts() {
             )}
             {items.map((p) => (
               <div key={p.id} className="flex items-center gap-3 border bg-white p-3 hairline">
-                <span className="h-9 w-9 shrink-0 rounded-sm ring-1 ring-black/10" style={{ backgroundColor: p.colorSwatch }} />
+                {p.image ? (
+                  <img src={p.image} alt={p.name} className="h-9 w-9 shrink-0 rounded-sm object-cover ring-1 ring-black/10" />
+                ) : (
+                  <span className="h-9 w-9 shrink-0 rounded-sm ring-1 ring-black/10" style={{ backgroundColor: p.colorSwatch }} />
+                )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-[#1a1714]">{p.name}</p>
                   <p className="text-xs text-stone-500">{p.category} · {usd(p.priceUsd)}</p>

@@ -428,7 +428,7 @@ function hydrateCustom(r: import('../lib/customProducts').RawCustomProduct): Pro
     description: r.description || r.tagline,
     rating: 4.5,
     reviewCount: 0,
-    images: [],
+    images: r.image ? [r.image] : [],
     colors: [{ name: r.colorName, swatch: r.colorSwatch, family: r.colorFamily }],
     materials: ['Added via admin'],
     sizeChart: STANDARD_CHART(),

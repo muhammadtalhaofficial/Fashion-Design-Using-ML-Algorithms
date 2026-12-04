@@ -9,6 +9,8 @@
 
 import {
   PRODUCTS,
+  getAllProducts,
+  getCustomProducts,
   getProduct,
   type Product,
   type Size,
@@ -286,7 +288,8 @@ const roleOf = (category: string) => CATEGORY_ROLE[(category ?? '').toLowerCase(
 function heuristicColors(product: Product, mode: ColorMode): ColorMatchResult {
   const baseFamily = product.colors[0]?.family ?? 'neutral';
   const baseRole = roleOf(product.category);
-  const candidates = PRODUCTS.filter((p) => p.id !== product.id && p.onHand > 0);
+  // Merged catalogue so admin-added garments both receive and appear as matches.
+  const candidates = getAllProducts().filter((p) => p.id !== product.id && p.onHand > 0);
 
   const ranked = candidates
     .map((p) => {
@@ -320,6 +323,10 @@ export async function matchColors(
   const product = getProduct(productId);
   if (!product) throw new Error(`Unknown product ${productId}`);
 
+  // Once the merchant has added products, match over the merged catalogue so the
+  // new garments participate (the API only knows the static backend catalogue).
+  if (getCustomProducts().length > 0) return heuristicColors(product, mode);
+
   const remote = await postJson<{ item_ids: string[]; note?: string }>('/api/ai/color-match', {
     product_id: productId,
     mode,
@@ -350,18 +357,21 @@ export async function recommend(productId: string): Promise<RecommendResult> {
   const product = getProduct(productId);
   if (!product) return { source: 'heuristic', items: [] };
 
-  const remote = await postJson<{ item_ids: string[] }>('/api/ai/recommendations', {
-    product_id: productId,
-  });
-  if (remote && Array.isArray(remote.item_ids) && remote.item_ids.length > 0) {
-    const items = remote.item_ids
-      .map((id) => getProduct(id))
-      .filter((p): p is Product => Boolean(p));
-    if (items.length > 0) return { source: 'model', items };
+  // Skip the API (static catalogue only) once there are admin-added products.
+  if (getCustomProducts().length === 0) {
+    const remote = await postJson<{ item_ids: string[] }>('/api/ai/recommendations', {
+      product_id: productId,
+    });
+    if (remote && Array.isArray(remote.item_ids) && remote.item_ids.length > 0) {
+      const items = remote.item_ids
+        .map((id) => getProduct(id))
+        .filter((p): p is Product => Boolean(p));
+      if (items.length > 0) return { source: 'model', items };
+    }
   }
 
   // Heuristic: same category first, then shared colour family, in stock.
-  const items = PRODUCTS.filter((p) => p.id !== productId && p.onHand > 0)
+  const items = getAllProducts().filter((p) => p.id !== productId && p.onHand > 0)
     .map((p) => {
       let s = 0;
       if (p.category === product.category) s += 2;
