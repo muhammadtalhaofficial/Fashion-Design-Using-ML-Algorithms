@@ -78,7 +78,7 @@ RentTheRunway; demand → H&M), per `docs/DATASETS.md`.
 | # | Technique | Role in SELLA | Dataset | Status |
 |---|---|---|---|---|
 | 01 | Logistic Regression | Fit classification (softmax) | clothing-fit | ✅ trained |
-| 02 | **Linear Regression** | Demand forecasting (weekly units) | **RentTheRunway dates** (H&M drop-in) | ✅ trained |
+| 02 | **Linear Regression** | Demand forecasting (weekly units) | **H&M transactions** (Kaggle) | ✅ trained |
 | 03 | SVM (linear, hinge, OvR) | Fit classification | clothing-fit | ✅ trained |
 | 04 | Gradient Descent | Optimizer for 01 (and SVM subgradient, GB) | clothing-fit | ✅ implemented |
 | 05 | KNN (weighted, prototypes) | Fit classification | clothing-fit | ✅ trained |
@@ -148,57 +148,49 @@ body-derived features.
 
 ## 6. Demand forecasting — Linear Regression (model 02)
 
-This technique runs **live today** on data already on disk. The H&M
-`transactions_train.csv` is 3.5 GB and gated behind a Kaggle competition login, so
-rather than block on it we derive the demand series transparently from the
-RentTheRunway rentals — each rental carries a real `review_date`, which is a genuine
-interaction timestamp (`docs/DATASETS.md` explicitly allows deriving demand from
-available interaction data).
+This technique runs **live today on real H&M transactions**.
+[`02_linear_regression/train.py`](02_linear_regression/train.py) streams the 3.5 GB
+`transactions_train.csv` (stdlib `csv`, no pandas), aggregates **31,788,324 sales**
+into **104 weekly units** buckets (2018-W39 → 2020-W38), and fits a **trend +
+yearly-seasonality** linear model by closed-form ridge least squares, validated
+**time-aware** (earlier 80% train, later 20% test — no leakage). The two sin/cos
+harmonics capture the seasonal shape; the trend is linear in the parameters.
 
-[`02_linear_regression/train_rtr.py`](02_linear_regression/train_rtr.py) streams the
-raw JSON (no pandas), aggregates the 192,544 rentals into a **weekly units** series,
-and fits a **cubic trend + yearly-seasonality** linear model by closed-form ridge
-least squares, validated **time-aware** (earlier 80% train, later 20% test — no
-leakage). The trend is a polynomial time basis (t, t², t³) — still linear in the
-parameters, like the sin/cos seasonality — and is clamped when forecasting so it
-can't explode past the observed range.
-
-### What the data taught us
-- RentTheRunway volume is an **S-curve**: a near-zero cold-start (1–2 rentals/week in
-  2011–2013), steep growth, then a plateau (~900–1,800/week in 2017–2018). We model
-  the **mature 2015+ regime** (157 weeks); a single straight line can't join the
-  cold-start to the plateau.
-- A **linear** trend extrapolated past the saturation bend posts a *negative* R²
-  (worse than the mean) — the honest symptom of forcing a line onto an S-curve. The
-  **cubic** trend basis fixes the extrapolation.
-
-### Results (test · last 32 weeks)
+### Results (test · last 21 weeks)
 
 | Metric | Value |
 |---|---|
-| R² (test) | **0.038** |
-| MAE | **237 units (±16.6%)** |
-| RMSE | 304 units |
+| R² (test) | **0.2621** |
+| MAE | **51,517 units (±16.4%)** |
+| RMSE | 68,821 units |
 | Horizon | 12-week forecast + 95% band |
 
-**Honest reading:** weekly rental demand is genuinely noisy, so the model only
-*barely* beats a naive mean on R² — but it tracks the level and seasonal shape to
-within ~17% (the operationally useful metric), with no future leakage. This is the
-same "hard problem, honest numbers" story as the fit classifiers.
+**Honest reading:** real retail sales are far less noisy than rental events, so the
+H&M model explains **~26% of weekly variance** — a genuine signal, not just the mean —
+while still tracking the level to within ~16%, with no future leakage.
 
 **Run / retrain:**
 
 ```bash
-backend/.venv/Scripts/python.exe ml/02_linear_regression/train_rtr.py
+backend/.venv/Scripts/python.exe ml/02_linear_regression/train.py
 ```
 
-The admin → Forecast page shows the live **"Trained demand model · Linear
-Regression"** card (R², MAE %, trend, forecast chart), labelled with the dataset it
-was actually trained on.
+It finds `transactions_train.csv` under
+`ml/dataset/H&M Personalized Fashion Recommendations/` (or `ml/datasets/raw/`),
+caches the weekly series to `ml/datasets/cleaned/hm_demand_weekly.csv`, and writes
+`02_linear_regression/artifacts/demand_lr.json`. The admin → Forecast page serves
+that artifact as the **"Trained demand model · Linear Regression"** card (R², MAE %,
+trend, forecast chart), labelled with the dataset it was actually trained on.
 
-**H&M drop-in:** [`02_linear_regression/train.py`](02_linear_regression/train.py) is
-the H&M version — same artifact shape, same card. Download `transactions_train.csv`
-→ `ml/datasets/raw/` and run it to overwrite the artifact with the H&M model.
+### Offline fallback — RentTheRunway
+
+[`02_linear_regression/train_rtr.py`](02_linear_regression/train_rtr.py) derives the
+same weekly series from RentTheRunway rental dates (each rental's `review_date` is a
+genuine interaction timestamp) when the H&M download is absent — identical artifact
+shape, identical card. Because RentTheRunway volume is an **S-curve** (near-zero
+cold-start → steep growth → plateau), that variant models the **mature 2015+ regime**
+with a **cubic** trend basis (a plain line extrapolates past the saturation bend to a
+*negative* R²); on its noisier rental series it reaches R² 0.038 / MAE 16.6%.
 
 ---
 
@@ -212,6 +204,9 @@ backend/.venv/Scripts/python.exe ml/05_knn/train.py
 backend/.venv/Scripts/python.exe ml/06_decision_tree/train.py
 backend/.venv/Scripts/python.exe ml/07_random_forest/train.py
 backend/.venv/Scripts/python.exe ml/08_boosting/train.py
+
+# Demand forecasting (H&M transactions_train.csv)
+backend/.venv/Scripts/python.exe ml/02_linear_regression/train.py
 ```
 
 Each writes to its `artifacts/` folder: the model (`*.json` / `.npz`), a

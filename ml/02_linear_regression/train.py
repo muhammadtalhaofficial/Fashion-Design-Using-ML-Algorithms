@@ -29,6 +29,8 @@ from common.np_ml import LinearRegression, mae, r2, rmse
 
 RAW_CANDIDATES = [
     ROOT / "ml/datasets/raw/transactions_train.csv",
+    # Kaggle "download all" lays each file out as <name>.csv/<name>.csv:
+    ROOT / "ml/dataset/H&M Personalized Fashion Recommendations/transactions_train.csv/transactions_train.csv",
     ROOT / "ml/datasets/raw/transactions_train.csv.zip",  # handled: tell user to unzip
 ]
 WEEKLY_CSV = ROOT / "ml/datasets/cleaned/hm_demand_weekly.csv"

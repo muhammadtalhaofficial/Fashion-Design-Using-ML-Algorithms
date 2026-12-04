@@ -85,7 +85,7 @@ Full ML write-up — datasets, methodology, results table, honest findings — i
 | # | Technique | Role | Dataset | Status |
 |---|---|---|---|---|
 | 01 | Logistic Regression | Fit classification (softmax) | clothing-fit | ✅ trained |
-| 02 | **Linear Regression** | Demand forecasting (weekly units) | **RentTheRunway dates** (H&M drop-in) | ✅ trained |
+| 02 | **Linear Regression** | Demand forecasting (weekly units) | **H&M transactions** (Kaggle) | ✅ trained |
 | 03 | SVM (linear, hinge, OvR) | Fit classification | clothing-fit | ✅ trained |
 | 04 | Gradient Descent | Optimizer for LR / SVM / Boosting | clothing-fit | ✅ implemented |
 | 05 | KNN (weighted prototypes) | Fit classification | clothing-fit | ✅ trained |
@@ -110,10 +110,13 @@ comparison.
 | **H&M transactions** | Demand forecasting (weekly units) | Kaggle H&M Personalized Fashion Recommendations |
 
 - Fit data is in place under `ml/dataset/Clothing Fit Dataset for Size Recommendation/`.
-- **Demand is live now** on the RentTheRunway rental dates (`ml/02_linear_regression/train_rtr.py`),
-  since the H&M file is a 3.5 GB competition download. To swap in H&M: place
-  `transactions_train.csv` at `ml/datasets/raw/` and run `ml/02_linear_regression/train.py`
-  (same card, same artifact). Download: <https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data>
+- **Demand is live now** on real H&M transactions (`ml/02_linear_regression/train.py`):
+  31.8 M sales streamed into 104 weekly buckets, **R² 0.2621, MAE 16.4 %** on a time-aware test
+  split. The 3.5 GB `transactions_train.csv` lives under
+  `ml/dataset/H&M Personalized Fashion Recommendations/`. Download:
+  <https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data>
+- An offline fallback (`ml/02_linear_regression/train_rtr.py`) derives the same series from
+  RentTheRunway rental dates when the H&M file is absent — identical card, identical artifact.
 
 Raw data is kept separate from cleaned/processed data. Check each dataset's license/terms
 before redistribution or commercial use. See [docs/DATASETS.md](docs/DATASETS.md).
@@ -145,7 +148,7 @@ mvp/
 - ✅ Storefront + Try Virtually + admin console (sign-in gated) built
 - ✅ Real FastAPI backend with graceful heuristic fallback
 - ✅ 6 fit classifiers trained from scratch on RentTheRunway; Gradient Boosting active (macro-F1 0.4392)
-- ✅ Linear Regression demand model trained & live (RentTheRunway dates); H&M is a drop-in
+- ✅ Linear Regression demand model trained & live on H&M transactions (R² 0.2621); RentTheRunway is the offline fallback
 
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and
 [docs/ROADMAP.md](docs/ROADMAP.md) for the fuller picture.
