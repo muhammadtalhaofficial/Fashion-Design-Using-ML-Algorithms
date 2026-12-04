@@ -267,8 +267,24 @@ const FAMILY_DISTANCE: Record<string, Record<string, number>> = {
   bright: { bright: 0, dark: 1, neutral: 2, cool: 2, warm: 3 },
 };
 
+// Garment roles so a bottom is completed by tops/layers, not another bottom.
+const CATEGORY_ROLE: Record<string, string> = {
+  trousers: 'bottom', trouser: 'bottom', jeans: 'bottom', shalwar: 'bottom',
+  shirts: 'top', shirt: 'top', knitwear: 'top', kurta: 'top', tops: 'top',
+  outerwear: 'layer', tailoring: 'layer', waistcoat: 'layer',
+  accessories: 'accessory', accessory: 'accessory',
+};
+const COMPLEMENT: Record<string, Set<string>> = {
+  bottom: new Set(['top', 'layer', 'accessory']),
+  top: new Set(['bottom', 'layer', 'accessory']),
+  layer: new Set(['bottom', 'top', 'accessory']),
+  accessory: new Set(['bottom', 'top', 'layer']),
+};
+const roleOf = (category: string) => CATEGORY_ROLE[(category ?? '').toLowerCase()] ?? 'accessory';
+
 function heuristicColors(product: Product, mode: ColorMode): ColorMatchResult {
   const baseFamily = product.colors[0]?.family ?? 'neutral';
+  const baseRole = roleOf(product.category);
   const candidates = PRODUCTS.filter((p) => p.id !== product.id && p.onHand > 0);
 
   const ranked = candidates
@@ -276,20 +292,22 @@ function heuristicColors(product: Product, mode: ColorMode): ColorMatchResult {
       const fam = p.colors[0]?.family ?? 'neutral';
       const dist = FAMILY_DISTANCE[baseFamily]?.[fam] ?? 2;
       // matching → smallest distance; contrast → largest; best → balanced (dist 1)
-      const score =
+      const color =
         mode === 'matching' ? dist : mode === 'contrast' ? -dist : Math.abs(dist - 1);
-      return { p, score };
+      // Outfit pairing: prefer a complementary garment role.
+      const rolePenalty = COMPLEMENT[baseRole]?.has(roleOf(p.category)) ? 0 : 4;
+      return { p, score: color + rolePenalty };
     })
     .sort((a, b) => a.score - b.score)
-    .slice(0, 3)
+    .slice(0, 4)
     .map((r) => r.p);
 
   const note =
     mode === 'matching'
-      ? `Tonal companions in the ${baseFamily} family, filtered to in-stock pieces.`
+      ? `Tonal companions in the ${baseFamily} family to complete the look, in stock now.`
       : mode === 'contrast'
-        ? `High-contrast pairings against ${product.colors[0]?.name ?? 'the base tone'}, in stock now.`
-        : `Balanced AI pairing for ${product.name}, ranked then intersected with live inventory.`;
+        ? `High-contrast pieces to pair with ${product.colors[0]?.name ?? 'the base tone'}, in stock now.`
+        : `Balanced outfit pairing for ${product.name}, ranked by colour + garment role.`;
 
   return { source: 'heuristic', mode, items: ranked, note };
 }

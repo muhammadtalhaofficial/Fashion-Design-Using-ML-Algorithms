@@ -116,33 +116,59 @@ _FAMILY_DISTANCE = {
 }
 
 
+# Garment roles for outfit pairing: a bottom should be completed by tops/layers,
+# not by another bottom. Categories map to one role; complementary roles pair.
+_CATEGORY_ROLE = {
+    "trousers": "bottom", "trouser": "bottom", "jeans": "bottom", "shalwar": "bottom",
+    "shirts": "top", "shirt": "top", "knitwear": "top", "kurta": "top", "tops": "top",
+    "outerwear": "layer", "tailoring": "layer", "waistcoat": "layer",
+    "accessories": "accessory", "accessory": "accessory",
+}
+_COMPLEMENT = {
+    "bottom": {"top", "layer", "accessory"},
+    "top": {"bottom", "layer", "accessory"},
+    "layer": {"bottom", "top", "accessory"},
+    "accessory": {"bottom", "top", "layer"},
+}
+
+
+def _role(category: str | None) -> str:
+    return _CATEGORY_ROLE.get((category or "").strip().lower(), "accessory")
+
+
 def color_matches(product_id: str, mode: str):
     product = get_product(product_id)
     if product is None:
         return {"item_ids": [], "note": f"Unknown product {product_id}"}
 
     base_family = product["colors"][0]["family"] if product["colors"] else "neutral"
+    base_role = _role(product.get("category"))
     candidates = [p for p in PRODUCTS if p["id"] != product_id and p["onHand"] > 0]
 
     def score(p: dict) -> float:
         fam = p["colors"][0]["family"] if p["colors"] else "neutral"
         dist = _FAMILY_DISTANCE.get(base_family, {}).get(fam, 2)
         if mode == "matching":
-            return dist
-        if mode == "contrast":
-            return -dist
-        return abs(dist - 1)  # best = balanced
+            color = float(dist)
+        elif mode == "contrast":
+            color = float(-dist)
+        else:
+            color = abs(dist - 1)  # best = balanced
+        # Outfit pairing: a big bonus for a complementary garment role, so a pair of
+        # trousers surfaces shirts / knitwear / outerwear rather than other trousers.
+        role_penalty = 0.0 if _role(p.get("category")) in _COMPLEMENT.get(base_role, set()) else 4.0
+        return color + role_penalty
 
-    ranked = sorted(candidates, key=score)[:3]
+    ranked = sorted(candidates, key=score)[:4]
     base_color = product["colors"][0]["name"] if product["colors"] else "the base tone"
     if mode == "matching":
-        note = f"Tonal companions in the {base_family} family, filtered to in-stock pieces."
+        note = f"Tonal companions in the {base_family} family to complete the look, in stock now."
     elif mode == "contrast":
-        note = f"High-contrast pairings against {base_color}, in stock now."
+        note = f"High-contrast pieces to pair with {base_color} — e.g. light tops against a dark {base_role}."
     else:
-        note = f"Balanced AI pairing for {product['name']}, ranked then intersected with live inventory."
+        note = f"Balanced outfit pairing for {product['name']}, ranked by colour + garment role, in stock."
 
-    return {"item_ids": [p["id"] for p in ranked], "note": note, "method": "colour-family KNN", "trained": False}
+    return {"item_ids": [p["id"] for p in ranked], "note": note, "method": "colour + outfit pairing", "trained": False}
 
 
 # -------------------------------------------------------------------------
