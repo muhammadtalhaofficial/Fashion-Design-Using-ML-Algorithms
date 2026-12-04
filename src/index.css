@@ -92,13 +92,15 @@
   border-color: rgba(26, 23, 20, 0.12);
 }
 
-/* Card hover lift for clickable product/content cards */
+/* Card hover lift for clickable product/content cards. A soft resting shadow
+   gives the grid visible depth; hover lifts it further. */
 .lift {
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+  box-shadow: 0 2px 6px -3px rgba(26, 23, 20, 0.14);
 }
 .lift:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 14px 34px -14px rgba(26, 23, 20, 0.22);
+  transform: translateY(-6px);
+  box-shadow: 0 22px 42px -16px rgba(26, 23, 20, 0.3);
 }
 
 /* Subtle fade-up used on page/section mounts */
