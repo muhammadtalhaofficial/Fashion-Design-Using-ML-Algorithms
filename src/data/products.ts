@@ -3,6 +3,7 @@
 // structured attributes the ML layer consumes (size chart, colour family,
 // category) so recommendations, fit and forecasting operate on real data.
 
+import { getRawCustomProducts } from '../lib/customProducts';
 import skyModel from '../assets/images/sky_rain_shell_model_1796152971475.jpg';
 import skyProduct from '../assets/images/sky_rain_shell_product_1796152970610.jpg';
 import navyModel from '../assets/images/navy_shell_model_1796152970217.jpg';
@@ -415,13 +416,47 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
+/** Hydrate an admin-added raw record into a full catalogue Product. */
+function hydrateCustom(r: import('../lib/customProducts').RawCustomProduct): Product {
+  return {
+    id: r.id,
+    name: r.name,
+    category: r.category,
+    gender: r.gender,
+    priceUsd: r.priceUsd,
+    tagline: r.tagline,
+    description: r.description || r.tagline,
+    rating: 4.5,
+    reviewCount: 0,
+    images: [],
+    colors: [{ name: r.colorName, swatch: r.colorSwatch, family: r.colorFamily }],
+    materials: ['Added via admin'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    isNew: true,
+    unitsSold: 0,
+    onHand: 100,
+  };
+}
+
+/** Admin-added products (client-side), hydrated into full Products. */
+export function getCustomProducts(): Product[] {
+  return getRawCustomProducts().map(hydrateCustom);
+}
+
+/** Static catalogue + any admin-added products. */
+export function getAllProducts(): Product[] {
+  return [...getCustomProducts(), ...PRODUCTS];
+}
+
 export function getProduct(id: string): Product | undefined {
-  return PRODUCTS.find((p) => p.id === id);
+  return getAllProducts().find((p) => p.id === id);
 }
 
 export function productsByCategory(category: Category | 'All'): Product[] {
-  if (category === 'All') return PRODUCTS;
-  return PRODUCTS.filter((p) => p.category === category);
+  const all = getAllProducts();
+  if (category === 'All') return all;
+  return all.filter((p) => p.category === category);
 }
 
 export const FEATURED = PRODUCTS.filter((p) => p.featured);

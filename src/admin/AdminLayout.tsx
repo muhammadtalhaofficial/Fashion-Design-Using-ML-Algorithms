@@ -4,6 +4,7 @@ import {
   LineChart,
   LogOut,
   Package,
+  PackagePlus,
   SlidersHorizontal,
   Store,
 } from 'lucide-react';
@@ -14,6 +15,7 @@ const NAV = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard },
   { label: 'Forecast', to: '/admin/forecast', icon: LineChart },
   { label: 'Inventory', to: '/admin/inventory', icon: Package },
+  { label: 'Products', to: '/admin/products', icon: PackagePlus },
   { label: 'Rules', to: '/admin/rules', icon: SlidersHorizontal },
 ];
 

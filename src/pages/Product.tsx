@@ -25,7 +25,9 @@ import {
 export function Product() {
   const { path, navigate } = useRouter();
   const id = path.split('/')[2] ?? '';
-  const product = getProduct(id);
+  // Memoise by id: custom products hydrate to a fresh object each call, which would
+  // otherwise churn the effects below.
+  const product = useMemo(() => getProduct(id), [id]);
 
   const [imgIndex, setImgIndex] = useState(0);
   const [color, setColor] = useState(product?.colors[0]?.name ?? '');

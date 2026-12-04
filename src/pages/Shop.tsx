@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { CATEGORIES, PRODUCTS, type Category, type Product } from '../data/products';
+import { useEffect, useMemo, useState } from 'react';
+import { CATEGORIES, getAllProducts, type Category, type Product } from '../data/products';
+import { CATALOG_EVENT } from '../lib/customProducts';
 import { Link, useRouter } from '../lib/router';
 import { ProductCard } from '../components/ProductCard';
 
@@ -44,7 +45,20 @@ export function Shop() {
   const filter = useMemo(() => parseFilter(raw), [raw]);
   const [category, setCategory] = useState<Category | 'All'>('All');
 
-  const list = useMemo(() => applyFilter(PRODUCTS, filter, category), [filter, category]);
+  // Merged catalogue (static + admin-added), refreshed when a product is added.
+  const [catalog, setCatalog] = useState<Product[]>(() => getAllProducts());
+  useEffect(() => {
+    const refresh = () => setCatalog(getAllProducts());
+    refresh();
+    window.addEventListener(CATALOG_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(CATALOG_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+
+  const list = useMemo(() => applyFilter(catalog, filter, category), [catalog, filter, category]);
 
   return (
     <div className="rise mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-10">
