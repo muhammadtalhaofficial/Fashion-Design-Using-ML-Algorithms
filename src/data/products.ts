@@ -19,7 +19,11 @@ export type Category =
   | 'Knitwear'
   | 'Shirts'
   | 'Trousers'
-  | 'Accessories';
+  | 'Accessories'
+  // Eastern / Pakistani desi wear
+  | 'Kurta'
+  | 'Shalwar Kameez'
+  | 'Waistcoat';
 
 export const CATEGORIES: Category[] = [
   'Outerwear',
@@ -28,6 +32,9 @@ export const CATEGORIES: Category[] = [
   'Shirts',
   'Trousers',
   'Accessories',
+  'Kurta',
+  'Shalwar Kameez',
+  'Waistcoat',
 ];
 
 export interface ColorOption {
@@ -263,6 +270,148 @@ export const PRODUCTS: Product[] = [
     featured: false,
     unitsSold: 220,
     onHand: 760,
+  },
+
+  /* ---------------- Western wear ---------------- */
+  {
+    id: 'oxford-cotton-shirt',
+    name: 'Oxford Cotton Shirt',
+    category: 'Shirts',
+    gender: 'Unisex',
+    priceUsd: 120,
+    tagline: 'Crisp white button-down',
+    description:
+      'A crisp white Oxford-cloth button-down with a tailored body and mother-of-pearl buttons. The clean light layer that contrasts a dark trouser or jean.',
+    rating: 4.7,
+    reviewCount: 203,
+    images: [],
+    colors: [
+      { name: 'White', swatch: '#f3f1ea', family: 'neutral' },
+      { name: 'Sky', swatch: '#b9cbe0', family: 'cool' },
+    ],
+    materials: ['Oxford cotton', 'Mother-of-pearl buttons', 'Tailored body'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    isNew: true,
+    unitsSold: 610,
+    onHand: 540,
+  },
+  {
+    id: 'essential-fleece-hoodie',
+    name: 'Essential Fleece Hoodie',
+    category: 'Knitwear',
+    gender: 'Unisex',
+    priceUsd: 140,
+    tagline: 'Heavyweight brushed-back hoodie',
+    description:
+      'A heavyweight loopback-fleece hoodie with a double-layer hood and ribbed cuffs. The everyday Western layer that sits over a tee and under a shell.',
+    rating: 4.6,
+    reviewCount: 318,
+    images: [],
+    colors: [
+      { name: 'Charcoal', swatch: '#2c2a28', family: 'dark' },
+      { name: 'Oatmeal', swatch: '#d9cfbd', family: 'neutral' },
+    ],
+    materials: ['Loopback cotton fleece', 'Double-layer hood', 'Ribbed trims'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    isNew: true,
+    unitsSold: 890,
+    onHand: 720,
+  },
+  {
+    id: 'straight-leg-jean',
+    name: 'Straight-Leg Jean',
+    category: 'Trousers',
+    gender: 'Unisex',
+    priceUsd: 160,
+    tagline: 'Rigid indigo straight jean',
+    description:
+      'A rigid indigo denim cut straight through the leg with a mid rise. A dark Western bottom built to pair with a white shirt or light knit.',
+    rating: 4.5,
+    reviewCount: 266,
+    images: [],
+    colors: [
+      { name: 'Indigo', swatch: '#263247', family: 'dark' },
+      { name: 'Washed', swatch: '#8f9bad', family: 'cool' },
+    ],
+    materials: ['Rigid selvedge denim', 'Mid rise', 'Button fly'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    isNew: true,
+    unitsSold: 1020,
+    onHand: 860,
+  },
+
+  /* ---------------- Pakistani / desi wear ---------------- */
+  {
+    id: 'cotton-kurta',
+    name: 'Cotton Kurta',
+    category: 'Kurta',
+    gender: 'Men',
+    priceUsd: 95,
+    tagline: 'White cotton band-collar kurta',
+    description:
+      'A white handloom-cotton kurta with a band collar and side slits. A breathable desi top that layers under a waistcoat and pairs with a shalwar.',
+    rating: 4.8,
+    reviewCount: 174,
+    images: [],
+    colors: [
+      { name: 'White', swatch: '#f4f1e8', family: 'neutral' },
+      { name: 'Ink', swatch: '#20222a', family: 'dark' },
+    ],
+    materials: ['Handloom cotton', 'Band collar', 'Side slits'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    isNew: true,
+    unitsSold: 480,
+    onHand: 610,
+  },
+  {
+    id: 'embroidered-shalwar-kameez',
+    name: 'Embroidered Shalwar Kameez',
+    category: 'Shalwar Kameez',
+    gender: 'Women',
+    priceUsd: 210,
+    tagline: 'Cream chikankari three-piece',
+    description:
+      'A cream lawn shalwar kameez with chikankari embroidery and a matching dupatta. An eastern three-piece finished by a waistcoat or juttis.',
+    rating: 4.9,
+    reviewCount: 231,
+    images: [],
+    colors: [
+      { name: 'Cream', swatch: '#efe7d3', family: 'neutral' },
+      { name: 'Emerald', swatch: '#1f4d3a', family: 'dark' },
+    ],
+    materials: ['Lawn cotton', 'Chikankari embroidery', 'Matching dupatta'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    isNew: true,
+    unitsSold: 540,
+    onHand: 430,
+  },
+  {
+    id: 'silk-waistcoat',
+    name: 'Silk Waistcoat',
+    category: 'Waistcoat',
+    gender: 'Men',
+    priceUsd: 150,
+    tagline: 'Black raw-silk waistcoat',
+    description:
+      'A black raw-silk waistcoat with a shawl collar and welt pockets. The sharp desi layer that completes a kurta or shalwar kameez for occasion wear.',
+    rating: 4.7,
+    reviewCount: 96,
+    images: [],
+    colors: [
+      { name: 'Black', swatch: '#1a1714', family: 'dark' },
+      { name: 'Ivory', swatch: '#ece6d8', family: 'neutral' },
+    ],
+    materials: ['Raw silk', 'Shawl collar', 'Welt pockets'],
+    sizeChart: STANDARD_CHART(),
+    featured: false,
+    isNew: true,
+    unitsSold: 300,
+    onHand: 380,
   },
 ];
 

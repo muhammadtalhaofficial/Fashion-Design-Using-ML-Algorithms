@@ -271,6 +271,7 @@ const FAMILY_DISTANCE: Record<string, Record<string, number>> = {
 const CATEGORY_ROLE: Record<string, string> = {
   trousers: 'bottom', trouser: 'bottom', jeans: 'bottom', shalwar: 'bottom',
   shirts: 'top', shirt: 'top', knitwear: 'top', kurta: 'top', tops: 'top',
+  'shalwar kameez': 'top',
   outerwear: 'layer', tailoring: 'layer', waistcoat: 'layer',
   accessories: 'accessory', accessory: 'accessory',
 };
@@ -323,13 +324,16 @@ export async function matchColors(
     product_id: productId,
     mode,
   });
-  if (remote && Array.isArray(remote.item_ids)) {
+  if (remote && Array.isArray(remote.item_ids) && remote.item_ids.length > 0) {
     const items = remote.item_ids
       .map((id) => getProduct(id))
       .filter((p): p is Product => Boolean(p));
-    return { source: 'model', mode, items, note: remote.note ?? 'Model-ranked colour match.' };
+    if (items.length > 0) {
+      return { source: 'model', mode, items, note: remote.note ?? 'Model-ranked colour match.' };
+    }
   }
 
+  // Empty/unknown from the API (e.g. a product only in the frontend catalogue) → heuristic.
   return heuristicColors(product, mode);
 }
 
@@ -349,11 +353,11 @@ export async function recommend(productId: string): Promise<RecommendResult> {
   const remote = await postJson<{ item_ids: string[] }>('/api/ai/recommendations', {
     product_id: productId,
   });
-  if (remote && Array.isArray(remote.item_ids)) {
+  if (remote && Array.isArray(remote.item_ids) && remote.item_ids.length > 0) {
     const items = remote.item_ids
       .map((id) => getProduct(id))
       .filter((p): p is Product => Boolean(p));
-    return { source: 'model', items };
+    if (items.length > 0) return { source: 'model', items };
   }
 
   // Heuristic: same category first, then shared colour family, in stock.
