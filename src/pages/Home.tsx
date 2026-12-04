@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { ArrowRight, Palette, Ruler, Sparkles } from 'lucide-react';
 import heroImage from '../assets/images/stone_anorak_model_1796152969672.jpg';
 import editorialImage from '../assets/images/graphite_parka_model_1796152971487.jpg';
-import { CATEGORIES, FEATURED, productsByCategory, type Category } from '../data/products';
+import { CATEGORIES, FEATURED, getAllProducts, productsByCategory, type Category } from '../data/products';
 import { Link } from '../lib/router';
 import { ProductCard } from '../components/ProductCard';
 import { ServiceStrip } from '../components/ServiceStrip';
 
 export function Home() {
-  const [category, setCategory] = useState<Category | 'All'>('Outerwear');
-  const list = productsByCategory(category).slice(0, 4);
-  const grid = list.length > 0 ? list : FEATURED.slice(0, 4);
+  const [category, setCategory] = useState<Category | 'All'>('All');
+  const all = getAllProducts();
+  const newArrivals = all.filter((p) => p.isNew).slice(0, 8);
+  const list = productsByCategory(category).slice(0, 8);
+  const grid = list.length > 0 ? list : FEATURED.slice(0, 8);
 
   return (
     <div className="rise">
@@ -51,6 +53,31 @@ export function Home() {
           </div>
         </div>
       </section>
+
+      {/* New Arrivals — shows every freshly added piece on the landing page */}
+      {newArrivals.length > 0 && (
+        <section className="bg-[#f4f1ea]">
+          <div className="mx-auto max-w-[1440px] px-4 pt-16 sm:px-6 lg:px-10">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-6 hairline">
+              <div>
+                <p className="eyebrow text-[#6c9a7f]">Just added</p>
+                <h2 className="display mt-2 text-3xl text-[#1a1714] sm:text-4xl">New Arrivals</h2>
+              </div>
+              <Link
+                to="/shop/all"
+                className="inline-flex items-center gap-1 border-b border-[#1a1714] pb-1 text-sm font-medium text-[#1a1714]"
+              >
+                View all {all.length} pieces <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-8 grid grid-cols-2 gap-x-5 gap-y-9 lg:grid-cols-4">
+              {newArrivals.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Shop by Category */}
       <section className="bg-[#f4f1ea]">
