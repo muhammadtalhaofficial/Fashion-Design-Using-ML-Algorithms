@@ -194,6 +194,32 @@ with a **cubic** trend basis (a plain line extrapolates past the saturation bend
 
 ---
 
+## 6b. Cross-validation (rigor beyond a single split)
+
+[`09_cross_validation/cross_validate.py`](09_cross_validation/cross_validate.py) re-evaluates every
+technique beyond the one 70/15/15 split: **stratified 5-fold CV** for the six classifiers
+(leakage-safe — preprocessor, per-size stats and decision weights refit per fold) and
+**expanding-window time-series CV** for the H&M demand model. See
+[`09_cross_validation/results.html`](09_cross_validation/results.html) for the full page.
+
+| Model | Macro-F1 (5-fold CV) | Single-split |
+|---|---|---|
+| **Gradient Boosting (active)** | **0.4400 ± 0.0035** | 0.4392 |
+| Random Forest | 0.4328 ± 0.0034 | 0.432 |
+| Logistic Regression | 0.4224 ± 0.0049 | 0.425 |
+| Decision Tree | 0.4221 ± 0.0055 | 0.423 |
+| SVM | 0.4038 ± 0.0083 | 0.399 |
+| KNN | 0.3941 ± 0.0042 | 0.395 |
+
+**CV confirms the single-split story** — every mean is within ±0.01 of its hold-out value with tiny
+variance, so Gradient Boosting's win is real and stable, not a lucky split.
+
+**Demand — the honest surprise.** Under rolling-origin time-series CV the demand model's R² swings
+from −0.84 to +0.18 (mean **−0.23 ± 0.40**, MAE 17.7%). The single-split R² of 0.26 was optimistic:
+on most held-out future blocks the trend+seasonality line does not beat a naïve mean on variance,
+because the H&M 2018–2020 series has real regime shifts. It tracks the level (~17.7% MAE) but honest
+forecasting here needs exogenous signals, not just the past curve.
+
 ## 7. Running the models
 
 ```bash

@@ -12,7 +12,7 @@ export function ProductCard({ product }: { product: Product }) {
     <div className="group flex flex-col">
       <Link
         to={`/product/${product.id}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-[#e8e1d5]"
+        className="lift relative block aspect-[4/5] overflow-hidden rounded-sm bg-[#e8e1d5]"
       >
         <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]">
           <ProductMedia product={product} />
@@ -31,7 +31,7 @@ export function ProductCard({ product }: { product: Product }) {
             e.preventDefault();
             setLiked((v) => !v);
           }}
-          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-[#1a1714] opacity-0 backdrop-blur transition-opacity group-hover:opacity-100"
+          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1a1714] opacity-0 backdrop-blur transition-opacity hover:bg-white group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Heart className={`h-4 w-4 ${liked ? 'fill-[#1a1714]' : ''}`} />
         </button>

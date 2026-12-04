@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SELLA — Cross-Validation Results</title>
+<style>
+  :root{
+    --cream:#f4f1ea; --ink:#1a1714; --stone:#8a8075; --green:#6c9a7f; --soft:#e4efe7;
+    --amber:#c08a4a; --blue:#5b7fb0; --line:rgba(26,23,20,.12);
+    --serif:"Cormorant Garamond",Georgia,serif; --sans:"DM Sans",-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--sans);line-height:1.5}
+  .wrap{max-width:960px;margin:0 auto;padding:56px 24px 80px}
+  .eyebrow{font-family:ui-monospace,monospace;text-transform:uppercase;letter-spacing:.22em;font-size:.68rem;color:var(--stone)}
+  h1{font-family:var(--serif);font-weight:500;font-size:3rem;line-height:1.02;margin:.3rem 0 0}
+  h2{font-family:var(--serif);font-weight:500;font-size:1.9rem;margin:48px 0 6px}
+  p.lead{color:#5a5248;max-width:68ch}
+  .muted{color:var(--stone);font-size:.85rem}
+  table{width:100%;border-collapse:collapse;margin-top:16px;background:#fff;border:1px solid var(--line)}
+  th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);font-size:.9rem}
+  th{background:#efeae0;font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:.72rem;color:var(--stone)}
+  td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+  tr.active td{background:var(--soft);font-weight:600}
+  .bars{margin-top:18px;background:#fff;border:1px solid var(--line);padding:22px}
+  .bar-row{display:flex;align-items:center;gap:12px;margin:9px 0}
+  .bar-name{width:150px;font-size:.84rem}
+  .bar-track{flex:1;height:22px;background:#efeae0;border-radius:3px;position:relative;overflow:hidden}
+  .bar-fill{height:100%;border-radius:3px;background:var(--green)}
+  .bar-fill.dim{background:#b9b0a2}
+  .bar-val{width:118px;text-align:right;font-variant-numeric:tabular-nums;font-size:.82rem}
+  .baseline{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--amber)}
+  .card{background:#fff;border:1px solid var(--line);padding:20px;margin-top:16px}
+  .callout{border-left:3px solid var(--amber);background:#faf4ea;padding:14px 18px;margin-top:16px;font-size:.9rem}
+  .good{border-left-color:var(--green);background:var(--soft)}
+  code{font-family:ui-monospace,monospace;font-size:.85em;background:#efeae0;padding:1px 5px;border-radius:3px}
+  footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--stone);font-size:.8rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">SELLA · Model validation</p>
+  <h1>Cross-Validation Results</h1>
+  <p class="lead">Every model is re-evaluated beyond a single train/test split: the six fit
+  classifiers with <b>stratified 5-fold cross-validation</b> (leakage-safe — the preprocessor,
+  per-size deviation stats and decision weights are refit on each fold's training data only), and
+  the H&amp;M demand model with <b>expanding-window (rolling-origin) time-series CV</b>. Numbers are
+  mean ± standard deviation, so each estimate carries an honest error bar.</p>
+  <p class="muted">Generated 2026-12-05 · 5 folds · fit dataset: RentTheRunway clothing-fit
+  (179,247 rows) · demand dataset: H&amp;M Personalized Fashion Recommendations.</p>
+
+  <h2>Fit classifiers — macro-F1 (5-fold CV)</h2>
+  <div class="bars">
+    <div class="bar-row"><span class="bar-name">Gradient Boosting</span><span class="bar-track"><span class="bar-fill" style="width:88.0%"></span><span class="baseline" style="left:56.0%" title="majority baseline 0.28"></span></span><span class="bar-val">0.4400 ±.0035</span></div>
+    <div class="bar-row"><span class="bar-name">Random Forest</span><span class="bar-track"><span class="bar-fill" style="width:86.6%"></span><span class="baseline" style="left:56.0%"></span></span><span class="bar-val">0.4328 ±.0034</span></div>
+    <div class="bar-row"><span class="bar-name">Logistic Regression</span><span class="bar-track"><span class="bar-fill dim" style="width:84.5%"></span><span class="baseline" style="left:56.0%"></span></span><span class="bar-val">0.4224 ±.0049</span></div>
+    <div class="bar-row"><span class="bar-name">Decision Tree</span><span class="bar-track"><span class="bar-fill dim" style="width:84.4%"></span><span class="baseline" style="left:56.0%"></span></span><span class="bar-val">0.4221 ±.0055</span></div>
+    <div class="bar-row"><span class="bar-name">SVM</span><span class="bar-track"><span class="bar-fill dim" style="width:80.8%"></span><span class="baseline" style="left:56.0%"></span></span><span class="bar-val">0.4038 ±.0083</span></div>
+    <div class="bar-row"><span class="bar-name">KNN</span><span class="bar-track"><span class="bar-fill dim" style="width:78.8%"></span><span class="baseline" style="left:56.0%"></span></span><span class="bar-val">0.3941 ±.0042</span></div>
+    <p class="muted" style="margin-top:14px">Bars scaled to a 0.50 ceiling. The amber line marks the majority-class baseline (macro-F1 0.28).</p>
+  </div>
+
+  <table>
+    <tr><th>Model</th><th class="r">Macro-F1</th><th class="r">Balanced acc</th><th class="r">Accuracy</th><th class="r">Single-split</th></tr>
+    <tr class="active"><td>Gradient Boosting <b>(active)</b></td><td class="r">0.4400 ±.0035</td><td class="r">0.4477 ±.0079</td><td class="r">0.6081 ±.0080</td><td class="r">0.4392</td></tr>
+    <tr><td>Random Forest</td><td class="r">0.4328 ±.0034</td><td class="r">0.4401 ±.0094</td><td class="r">0.6050 ±.0195</td><td class="r">0.432</td></tr>
+    <tr><td>Logistic Regression</td><td class="r">0.4224 ±.0049</td><td class="r">0.4307 ±.0055</td><td class="r">0.5935 ±.0146</td><td class="r">0.425</td></tr>
+    <tr><td>Decision Tree</td><td class="r">0.4221 ±.0055</td><td class="r">0.4263 ±.0031</td><td class="r">0.6043 ±.0083</td><td class="r">0.423</td></tr>
+    <tr><td>SVM</td><td class="r">0.4038 ±.0083</td><td class="r">0.4130 ±.0087</td><td class="r">0.5759 ±.0153</td><td class="r">0.399</td></tr>
+    <tr><td>KNN</td><td class="r">0.3941 ±.0042</td><td class="r">0.3980 ±.0044</td><td class="r">0.5825 ±.0144</td><td class="r">0.395</td></tr>
+    <tr><td>Majority baseline</td><td class="r">0.280</td><td class="r">0.333</td><td class="r">0.727</td><td class="r">—</td></tr>
+  </table>
+
+  <div class="callout good">
+    <b>CV confirms the single-split story.</b> Every cross-validated mean lands within ±0.01 of its
+    single-split value, and the standard deviations are tiny (0.003–0.008). Gradient Boosting stays
+    the best model (0.4400) with the lowest variance — so the win is real and stable, not an artefact
+    of one lucky split. All six models beat the 0.28 baseline; the ~0.43 clustering is the data
+    ceiling, not a modelling failure.
+  </div>
+
+  <h2>Demand model — time-series cross-validation (H&amp;M)</h2>
+  <p class="lead">Expanding-window CV: train on all weeks up to a cutoff, test on the next ~10-week
+  block, then roll the cutoff forward. This is the honest test for a forecaster — no future week
+  ever informs the fit.</p>
+  <table>
+    <tr><th>Fold</th><th class="r">Train weeks</th><th class="r">Test weeks</th><th class="r">R²</th><th class="r">MAE</th></tr>
+    <tr><td>1</td><td class="r">52</td><td class="r">10</td><td class="r">−0.046</td><td class="r">69,701</td></tr>
+    <tr><td>2</td><td class="r">62</td><td class="r">10</td><td class="r">−0.570</td><td class="r">37,752</td></tr>
+    <tr><td>3</td><td class="r">72</td><td class="r">10</td><td class="r">+0.136</td><td class="r">48,942</td></tr>
+    <tr><td>4</td><td class="r">82</td><td class="r">10</td><td class="r">+0.182</td><td class="r">76,302</td></tr>
+    <tr><td>5</td><td class="r">92</td><td class="r">12</td><td class="r">−0.835</td><td class="r">35,768</td></tr>
+    <tr class="active"><td><b>Mean</b></td><td class="r">—</td><td class="r">—</td><td class="r">−0.227 ±0.405</td><td class="r">17.7% of mean</td></tr>
+  </table>
+  <div class="callout">
+    <b>Honest reading — the single-split R² (0.26) was optimistic.</b> Under strict rolling-origin CV
+    the demand model's R² swings from −0.84 to +0.18 (mean negative): on most held-out future blocks
+    it does not beat a naïve mean on variance. It still tracks the <i>level</i> to ~17.7% MAE, but the
+    H&amp;M 2018–2020 series has real regime shifts (growth, seasonality, and 2020 disruption) that a
+    trend-plus-seasonality line cannot extrapolate reliably. The defensible conclusion: weekly demand
+    forecasting here is genuinely hard, and reporting the time-series-CV range is more truthful than a
+    single hold-out number. A better forecaster would need exogenous signals (promotions, calendar,
+    stock) — not just the past curve.
+  </div>
+
+  <h2>Method notes</h2>
+  <div class="card">
+    <ul>
+      <li><b>Leakage-safe folds:</b> for every fold the one-hot vocabularies, numeric impute/scale
+      stats, per-size deviation means and the per-class decision weights are fit on that fold's
+      training rows only, then applied to its test rows.</li>
+      <li><b>Metric:</b> macro-F1 is the headline — it rewards catching the minority <code>small</code>/<code>large</code>
+      misfits and cannot be gamed by always predicting <code>fit</code> (which is why the 0.727-accuracy
+      baseline scores only 0.28 macro-F1).</li>
+      <li><b>Reproduce:</b> <code>backend/.venv/Scripts/python.exe ml/09_cross_validation/cross_validate.py</code>
+      → <code>ml/09_cross_validation/artifacts/cv_results.json</code>.</li>
+    </ul>
+  </div>
+
+  <footer>SELLA · ML-First Fashion Store — cross-validation report · all models implemented from
+  scratch in NumPy + stdlib.</footer>
+</div>
+</body>
+</html>

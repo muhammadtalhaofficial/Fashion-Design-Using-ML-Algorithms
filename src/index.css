@@ -44,6 +44,22 @@
     cursor: not-allowed;
   }
 
+  /* App-wide micro-interactions: smooth state changes + tactile press feedback
+     on every button (UX: never snap 0ms; always confirm a press). Neutralised
+     for reduced-motion users by the media query below. */
+  :where(button, [role="button"]):not(:disabled) {
+    transition:
+      transform 0.12s ease,
+      opacity 0.2s ease,
+      box-shadow 0.25s ease,
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      color 0.2s ease;
+  }
+  :where(button, [role="button"]):not(:disabled):active {
+    transform: scale(0.97);
+  }
+
   .font-serif {
     font-family: var(--font-serif);
   }
@@ -74,6 +90,15 @@
 /* Thin, premium horizontal rule */
 .hairline {
   border-color: rgba(26, 23, 20, 0.12);
+}
+
+/* Card hover lift for clickable product/content cards */
+.lift {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+}
+.lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 34px -14px rgba(26, 23, 20, 0.22);
 }
 
 /* Subtle fade-up used on page/section mounts */
