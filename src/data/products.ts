@@ -702,6 +702,40 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
+// Free stock photos (Unsplash / Pexels, free to use) for pieces that have no
+// studio photography yet, so the catalogue shows real images instead of tiles.
+// Replace any of these with your own shots via Admin → Products.
+const U = (id: string) => `https://images.unsplash.com/photo-${id}?w=640&h=800&fit=crop&q=80&auto=format`;
+const PX = (id: string) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=640&h=800&fit=crop`;
+
+const STOCK_PHOTOS: Record<string, string> = {
+  'classic-crew-tee': U('1521572163474-6864f9cf17ab'),
+  'oxford-cotton-shirt': U('1596755094514-f87e34085b2c'),
+  'pique-polo': U('1602810318383-e386cc2a3ccf'),
+  'straight-leg-jean': U('1542272604-787c3835535d'),
+  'pleated-chino': U('1473966968600-fa801b869a1a'),
+  'navy-tailored-trouser': U('1473966968600-fa801b869a1a'),
+  'denim-trucker-jacket': U('1620799140408-edc6dcb6d633'),
+  'essential-fleece-hoodie': U('1556821840-3a63f95609a7'),
+  'merino-crew-sweater': PX('1040945'),
+  'cable-turtleneck': U('1434389677669-e08b4cac3105'),
+  'satin-slip-dress': U('1595777457583-95e059d581b8'),
+  'embroidered-shalwar-kameez': U('1583391733956-3750e0ff4e8b'),
+  'anarkali-suit': U('1610030469983-98e550d6193c'),
+  'bridal-lehenga-choli': U('1610030469983-98e550d6193c'),
+  'embroidered-sherwani': U('1617137968427-85924c800a22'),
+  'nehru-jacket': U('1617137968427-85924c800a22'),
+  'silk-waistcoat': U('1594938298603-c8148c4dae35'),
+  'quilted-day-bag': U('1584917865442-de89df76afd3'),
+};
+
+// Apply stock photos only to pieces that don't already have real studio photography.
+for (const p of PRODUCTS) {
+  if (p.images.length === 0 && STOCK_PHOTOS[p.id]) {
+    p.images = [STOCK_PHOTOS[p.id]];
+  }
+}
+
 /** Hydrate an admin-added raw record into a full catalogue Product. */
 function hydrateCustom(r: import('../lib/customProducts').RawCustomProduct): Product {
   return {
