@@ -69,3 +69,10 @@ export function addCustomProduct(
 export function removeCustomProduct(id: string): void {
   write(getRawCustomProducts().filter((p) => p.id !== id));
 }
+
+export function updateCustomProduct(
+  id: string,
+  patch: Partial<Omit<RawCustomProduct, 'id' | 'createdAt'>>,
+): void {
+  write(getRawCustomProducts().map((p) => (p.id === id ? { ...p, ...patch } : p)));
+}

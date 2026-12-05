@@ -84,9 +84,9 @@ export function Header() {
 
         {/* Right icons */}
         <div className="flex items-center gap-4 sm:gap-5">
-          <button type="button" aria-label="Search" className="hidden text-stone-600 hover:text-[#1a1714] sm:block">
+          <Link to="/shop/all" aria-label="Search" className="hidden text-stone-600 hover:text-[#1a1714] sm:block">
             <Search className="h-[1.15rem] w-[1.15rem]" />
-          </button>
+          </Link>
           <button type="button" aria-label="Account" className="hidden text-stone-600 hover:text-[#1a1714] sm:block">
             <User className="h-[1.15rem] w-[1.15rem]" />
           </button>

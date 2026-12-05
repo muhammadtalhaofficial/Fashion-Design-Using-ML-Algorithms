@@ -149,9 +149,16 @@ export function Product() {
 
             <p className="mt-6 flex items-baseline gap-3">
               <span className="display text-3xl text-[#1a1714]">{usd(unitPrice)}</span>
-              {subscribe && (
+              {subscribe ? (
                 <span className="text-sm text-stone-400 line-through">{usd(product.priceUsd)}</span>
-              )}
+              ) : product.compareAtPrice && product.compareAtPrice > product.priceUsd ? (
+                <>
+                  <span className="text-sm text-stone-400 line-through">{usd(product.compareAtPrice)}</span>
+                  <span className="bg-[#a4524a] px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-white">
+                    Sale
+                  </span>
+                </>
+              ) : null}
             </p>
 
             {/* Subscribe & save */}

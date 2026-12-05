@@ -70,6 +70,8 @@ export interface Product {
   category: Category;
   gender: 'Women' | 'Men' | 'Unisex';
   priceUsd: number;
+  /** Original price when the item is on sale (shown struck-through); omit if not on sale. */
+  compareAtPrice?: number;
   /** Short editorial subtitle. */
   tagline: string;
   description: string;
@@ -736,6 +738,21 @@ for (const p of PRODUCTS) {
   if (p.images.length === 0 && STOCK_PHOTOS[p.id]) {
     p.images = [STOCK_PHOTOS[p.id]];
   }
+}
+
+// On-sale items: original (compare-at) price shown struck-through + a Sale badge.
+const SALE_PRICES: Record<string, number> = {
+  'graphite-rain-parka': 560,
+  'essential-fleece-hoodie': 175,
+  'straight-leg-jean': 200,
+  'pique-polo': 110,
+  'satin-slip-dress': 280,
+  'anarkali-suit': 300,
+  'banarasi-dupatta': 120,
+};
+for (const p of PRODUCTS) {
+  const was = SALE_PRICES[p.id];
+  if (was && was > p.priceUsd) p.compareAtPrice = was;
 }
 
 /** Hydrate an admin-added raw record into a full catalogue Product. */

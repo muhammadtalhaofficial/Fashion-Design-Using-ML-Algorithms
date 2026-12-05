@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { PackagePlus, Trash2, ExternalLink, Check, ImagePlus, X } from 'lucide-react';
+import { PackagePlus, Trash2, ExternalLink, Check, ImagePlus, X, Pencil } from 'lucide-react';
 import { getAllCategories, type Category } from '../data/products';
 import {
   addCustomProduct,
   getRawCustomProducts,
   removeCustomProduct,
+  updateCustomProduct,
   type RawCustomProduct,
 } from '../lib/customProducts';
 import { Link } from '../lib/router';
@@ -60,6 +61,7 @@ export function AdminProducts() {
   const [added, setAdded] = useState<string | null>(null);
   const [imgError, setImgError] = useState<string | null>(null);
   const [cats, setCats] = useState<Category[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     setItems(getRawCustomProducts());
@@ -91,30 +93,61 @@ export function AdminProducts() {
   const removeImageAt = (i: number) =>
     setForm((f) => ({ ...f, images: f.images.filter((_, j) => j !== i) }));
 
+  const payload = () => ({
+    name: form.name.trim(),
+    category: resolvedCategory,
+    gender: form.gender,
+    priceUsd: form.priceUsd,
+    tagline: form.tagline.trim(),
+    description: form.description,
+    colorName: form.colorName,
+    colorSwatch: form.colorSwatch,
+    colorFamily: form.colorFamily,
+    images: form.images,
+  });
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    const rec = addCustomProduct({
-      name: form.name.trim(),
-      category: resolvedCategory,
-      gender: form.gender,
-      priceUsd: form.priceUsd,
-      tagline: form.tagline.trim(),
-      description: form.description,
-      colorName: form.colorName,
-      colorSwatch: form.colorSwatch,
-      colorFamily: form.colorFamily,
-      images: form.images,
-    });
+    if (editingId) {
+      updateCustomProduct(editingId, payload());
+      setAdded(editingId);
+      setEditingId(null);
+    } else {
+      setAdded(addCustomProduct(payload()).id);
+    }
     setItems(getRawCustomProducts());
     setCats(getAllCategories());
-    setAdded(rec.id);
     setForm({ ...EMPTY });
     setTimeout(() => setAdded(null), 4000);
   };
 
+  const startEdit = (p: RawCustomProduct) => {
+    setEditingId(p.id);
+    setForm({
+      ...EMPTY,
+      name: p.name,
+      category: p.category,
+      gender: p.gender,
+      priceUsd: p.priceUsd,
+      tagline: p.tagline,
+      description: p.description ?? '',
+      colorName: p.colorName,
+      colorSwatch: p.colorSwatch,
+      colorFamily: p.colorFamily,
+      images: p.images && p.images.length ? p.images : p.image ? [p.image] : [],
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setForm({ ...EMPTY });
+  };
+
   const remove = (id: string) => {
     removeCustomProduct(id);
+    if (editingId === id) cancelEdit();
     setItems(getRawCustomProducts());
     setCats(getAllCategories());
   };
@@ -132,9 +165,17 @@ export function AdminProducts() {
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* Add form */}
         <form onSubmit={submit} className="border bg-white p-6 hairline">
-          <p className="flex items-center gap-2 text-sm font-semibold text-[#1a1714]">
-            <PackagePlus className="h-4 w-4 text-[#6c9a7f]" /> New product
-          </p>
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-2 text-sm font-semibold text-[#1a1714]">
+              {editingId ? <Pencil className="h-4 w-4 text-[#6c9a7f]" /> : <PackagePlus className="h-4 w-4 text-[#6c9a7f]" />}
+              {editingId ? 'Edit product' : 'New product'}
+            </p>
+            {editingId && (
+              <button type="button" onClick={cancelEdit} className="text-xs text-stone-500 hover:text-[#1a1714]">
+                Cancel
+              </button>
+            )}
+          </div>
 
           <div className="mt-5 space-y-4">
             <Field label="Name">
@@ -282,7 +323,13 @@ export function AdminProducts() {
             disabled={!canSubmit}
             className="mt-6 flex w-full items-center justify-center gap-2 bg-[#1a1714] py-3 text-sm font-medium uppercase tracking-[0.12em] text-[#f4f1ea] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {added ? (<><Check className="h-4 w-4" /> Added — live on the site</>) : (<><PackagePlus className="h-4 w-4" /> Add to catalogue</>)}
+            {added ? (
+              <><Check className="h-4 w-4" /> Saved — live on the site</>
+            ) : editingId ? (
+              <><Pencil className="h-4 w-4" /> Save changes</>
+            ) : (
+              <><PackagePlus className="h-4 w-4" /> Add to catalogue</>
+            )}
           </button>
         </form>
 
@@ -345,6 +392,14 @@ export function AdminProducts() {
                   >
                     <ExternalLink className="h-3.5 w-3.5" /> View
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => startEdit(p)}
+                    aria-label={`Edit ${p.name}`}
+                    className="flex h-8 w-8 items-center justify-center text-stone-400 hover:text-[#1a1714]"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
                   <button
                     type="button"
                     onClick={() => remove(p.id)}

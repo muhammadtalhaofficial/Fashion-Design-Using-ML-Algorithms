@@ -30,11 +30,18 @@ export function ProductCard({ product }: { product: Product }) {
           </div>
         </Link>
 
-        {product.isNew && (
-          <span className="pointer-events-none absolute left-3 top-3 bg-[#1a1714] px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.15em] text-[#f4f1ea]">
-            New
-          </span>
-        )}
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5">
+          {product.isNew && (
+            <span className="bg-[#1a1714] px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.15em] text-[#f4f1ea]">
+              New
+            </span>
+          )}
+          {product.compareAtPrice && product.compareAtPrice > product.priceUsd && (
+            <span className="bg-[#a4524a] px-2 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.15em] text-[#f4f1ea]">
+              Sale
+            </span>
+          )}
+        </div>
 
         <button
           type="button"
@@ -66,8 +73,15 @@ export function ProductCard({ product }: { product: Product }) {
           </Link>
           <p className="mt-0.5 text-[0.78rem] text-stone-500">{product.tagline}</p>
         </div>
-        <span className="shrink-0 text-[0.9rem] text-[#1a1714] tabular-nums">
-          {usd(product.priceUsd)}
+        <span className="shrink-0 text-[0.9rem] tabular-nums">
+          {product.compareAtPrice && product.compareAtPrice > product.priceUsd ? (
+            <>
+              <span className="font-medium text-[#a4524a]">{usd(product.priceUsd)}</span>
+              <span className="ml-1.5 text-xs text-stone-400 line-through">{usd(product.compareAtPrice)}</span>
+            </>
+          ) : (
+            <span className="text-[#1a1714]">{usd(product.priceUsd)}</span>
+          )}
         </span>
       </div>
 
