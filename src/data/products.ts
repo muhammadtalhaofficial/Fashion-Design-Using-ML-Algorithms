@@ -27,7 +27,9 @@ export type Category =
   | 'Shalwar Kameez'
   | 'Waistcoat'
   | 'Sherwani'
-  | 'Lehenga';
+  | 'Lehenga'
+  // Admin-introduced categories are free-text; the literals above just power autocomplete.
+  | (string & {});
 
 export const CATEGORIES: Category[] = [
   'Outerwear',
@@ -748,7 +750,7 @@ function hydrateCustom(r: import('../lib/customProducts').RawCustomProduct): Pro
     description: r.description || r.tagline,
     rating: 4.5,
     reviewCount: 0,
-    images: r.image ? [r.image] : [],
+    images: (r.images && r.images.length ? r.images : r.image ? [r.image] : []).filter(Boolean),
     colors: [{ name: r.colorName, swatch: r.colorSwatch, family: r.colorFamily }],
     materials: ['Added via admin'],
     sizeChart: STANDARD_CHART(),
@@ -780,3 +782,16 @@ export function productsByCategory(category: Category | 'All'): Product[] {
 }
 
 export const FEATURED = PRODUCTS.filter((p) => p.featured);
+
+/** All categories to show in filters: the built-in ones plus any the admin introduced. */
+export function getAllCategories(): Category[] {
+  const seen = new Set<string>(CATEGORIES);
+  const extra: Category[] = [];
+  for (const p of getCustomProducts()) {
+    if (p.category && !seen.has(p.category)) {
+      seen.add(p.category);
+      extra.push(p.category);
+    }
+  }
+  return [...CATEGORIES, ...extra];
+}

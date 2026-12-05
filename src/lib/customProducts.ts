@@ -21,8 +21,9 @@ export interface RawCustomProduct {
   colorName: string;
   colorSwatch: string;
   colorFamily: ColorOption['family'];
-  /** Optional uploaded product image, stored as a (resized) data URL. */
+  /** Optional uploaded product image(s), stored as (resized) data URLs. */
   image?: string;
+  images?: string[];
   createdAt: number;
 }
 

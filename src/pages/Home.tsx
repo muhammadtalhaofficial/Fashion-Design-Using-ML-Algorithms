@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Palette, Ruler, Sparkles } from 'lucide-react';
 import heroImage from '../assets/images/stone_anorak_model_1796152969672.jpg';
 import editorialImage from '../assets/images/graphite_parka_model_1796152971487.jpg';
-import { CATEGORIES, FEATURED, getAllProducts, productsByCategory, type Category } from '../data/products';
+import { FEATURED, getAllCategories, getAllProducts, productsByCategory, type Category } from '../data/products';
 import { Link } from '../lib/router';
 import { ProductCard } from '../components/ProductCard';
 import { ServiceStrip } from '../components/ServiceStrip';
@@ -10,6 +10,7 @@ import { ServiceStrip } from '../components/ServiceStrip';
 export function Home() {
   const [category, setCategory] = useState<Category | 'All'>('All');
   const all = getAllProducts();
+  const categories = getAllCategories();
   const newArrivals = all.filter((p) => p.isNew).slice(0, 8);
   const list = productsByCategory(category).slice(0, 8);
   const grid = list.length > 0 ? list : FEATURED.slice(0, 8);
@@ -24,7 +25,7 @@ export function Home() {
           className="absolute inset-0 h-full w-full object-cover object-[70%_30%] opacity-90"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#1a1714]/75 via-[#1a1714]/30 to-transparent" />
-        <div className="relative mx-auto flex min-h-[72vh] max-w-[1440px] items-center px-4 py-20 sm:px-6 lg:px-10">
+        <div className="relative mx-auto flex min-h-[56vh] max-w-[1440px] items-center px-4 py-16 sm:px-6 lg:px-10">
           <div className="max-w-xl text-[#f4f1ea]">
             <p className="eyebrow text-[#d8cfc0]">Spring / Summer 2024</p>
             <h1 className="display mt-4 text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">
@@ -86,7 +87,7 @@ export function Home() {
             <aside>
               <h2 className="display text-2xl text-[#1a1714]">Shop by Category</h2>
               <ul className="mt-6 space-y-2.5">
-                {CATEGORIES.map((c) => (
+                {categories.map((c) => (
                   <li key={c}>
                     <button
                       type="button"

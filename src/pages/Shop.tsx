@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CATEGORIES, getAllProducts, type Category, type Product } from '../data/products';
+import { getAllCategories, getAllProducts, type Category, type Product } from '../data/products';
 import { CATALOG_EVENT } from '../lib/customProducts';
 import { Link, useRouter } from '../lib/router';
 import { ProductCard } from '../components/ProductCard';
@@ -12,7 +12,7 @@ function parseFilter(raw: string | undefined): Filter {
   if (v === 'new' || v === 'all') return v === 'new' ? { kind: 'new' } : { kind: 'all' };
   if (v === 'women') return { kind: 'gender', value: 'Women' };
   if (v === 'men') return { kind: 'gender', value: 'Men' };
-  const cat = CATEGORIES.find((c) => c.toLowerCase() === v);
+  const cat = getAllCategories().find((c) => c.toLowerCase() === v);
   if (cat) return { kind: 'category', value: cat };
   return { kind: 'all' };
 }
@@ -58,6 +58,7 @@ export function Shop() {
     };
   }, []);
 
+  const categories = useMemo(() => getAllCategories(), [catalog]);
   const list = useMemo(() => applyFilter(catalog, filter, category), [catalog, filter, category]);
 
   return (
@@ -90,7 +91,7 @@ export function Shop() {
                 All
               </button>
             </li>
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <li key={c}>
                 <button
                   type="button"

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PackagePlus, Trash2, ExternalLink, Check, ImagePlus, X } from 'lucide-react';
-import { CATEGORIES, type Category } from '../data/products';
+import { getAllCategories, type Category } from '../data/products';
 import {
   addCustomProduct,
   getRawCustomProducts,
@@ -12,10 +12,12 @@ import { usd } from '../lib/format';
 
 const FAMILIES: RawCustomProduct['colorFamily'][] = ['neutral', 'warm', 'cool', 'dark', 'bright'];
 const GENDERS: RawCustomProduct['gender'][] = ['Women', 'Men', 'Unisex'];
+const NEW_CAT = '__new__';
 
 const EMPTY = {
   name: '',
   category: 'Shirts' as Category,
+  customCategory: '',
   gender: 'Unisex' as RawCustomProduct['gender'],
   priceUsd: 120,
   tagline: '',
@@ -23,7 +25,7 @@ const EMPTY = {
   colorName: 'White',
   colorSwatch: '#f3f1ea',
   colorFamily: 'neutral' as RawCustomProduct['colorFamily'],
-  image: '' as string,
+  images: [] as string[],
 };
 
 /** Resize an uploaded image to a data URL small enough for localStorage. */
@@ -57,19 +59,55 @@ export function AdminProducts() {
   const [items, setItems] = useState<RawCustomProduct[]>([]);
   const [added, setAdded] = useState<string | null>(null);
   const [imgError, setImgError] = useState<string | null>(null);
+  const [cats, setCats] = useState<Category[]>([]);
 
-  useEffect(() => setItems(getRawCustomProducts()), []);
+  useEffect(() => {
+    setItems(getRawCustomProducts());
+    setCats(getAllCategories());
+  }, []);
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
-  const canSubmit = form.name.trim().length > 1 && form.priceUsd > 0 && form.tagline.trim().length > 0;
+  const addingNewCat = form.category === NEW_CAT;
+  const resolvedCategory = (addingNewCat ? form.customCategory.trim() : form.category) as Category;
+  const canSubmit =
+    form.name.trim().length > 1 &&
+    form.priceUsd > 0 &&
+    form.tagline.trim().length > 0 &&
+    (!addingNewCat || form.customCategory.trim().length > 0);
+
+  const onFiles = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    try {
+      const resized = await Promise.all(Array.from(files).map((f) => resizeImage(f)));
+      setForm((f) => ({ ...f, images: [...f.images, ...resized] }));
+      setImgError(null);
+    } catch {
+      setImgError('Could not read one of those images.');
+    }
+  };
+
+  const removeImageAt = (i: number) =>
+    setForm((f) => ({ ...f, images: f.images.filter((_, j) => j !== i) }));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    const rec = addCustomProduct({ ...form, name: form.name.trim(), tagline: form.tagline.trim() });
+    const rec = addCustomProduct({
+      name: form.name.trim(),
+      category: resolvedCategory,
+      gender: form.gender,
+      priceUsd: form.priceUsd,
+      tagline: form.tagline.trim(),
+      description: form.description,
+      colorName: form.colorName,
+      colorSwatch: form.colorSwatch,
+      colorFamily: form.colorFamily,
+      images: form.images,
+    });
     setItems(getRawCustomProducts());
+    setCats(getAllCategories());
     setAdded(rec.id);
     setForm({ ...EMPTY });
     setTimeout(() => setAdded(null), 4000);
@@ -78,6 +116,7 @@ export function AdminProducts() {
   const remove = (id: string) => {
     removeCustomProduct(id);
     setItems(getRawCustomProducts());
+    setCats(getAllCategories());
   };
 
   return (
@@ -85,8 +124,8 @@ export function AdminProducts() {
       <div>
         <h1 className="display text-4xl text-[#1a1714] sm:text-5xl">Products</h1>
         <p className="mt-1 text-sm text-stone-500">
-          Add a garment and choose its category — it appears on the storefront and in the shop filters
-          straight away. Stored on this device for the MVP (no server database).
+          Add a garment, upload one or more photos and choose (or create) its category — it appears on
+          the storefront and in the shop filters straight away. Stored on this device for the MVP.
         </p>
       </div>
 
@@ -114,9 +153,10 @@ export function AdminProducts() {
                   onChange={(e) => set('category', e.target.value as Category)}
                   className="w-full border bg-white px-3 py-2 text-sm hairline focus:outline-none focus:ring-1 focus:ring-[#1a1714]"
                 >
-                  {CATEGORIES.map((c) => (
+                  {cats.map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
+                  <option value={NEW_CAT}>+ New category…</option>
                 </select>
               </Field>
               <Field label="Audience">
@@ -131,6 +171,18 @@ export function AdminProducts() {
                 </select>
               </Field>
             </div>
+
+            {addingNewCat && (
+              <Field label="New category name">
+                <input
+                  value={form.customCategory}
+                  onChange={(e) => set('customCategory', e.target.value)}
+                  placeholder="e.g. Footwear, Kids, Activewear"
+                  autoFocus
+                  className="w-full border bg-white px-3 py-2 text-sm hairline focus:outline-none focus:ring-1 focus:ring-[#6c9a7f]"
+                />
+              </Field>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <Field label="Price (USD)">
@@ -193,38 +245,34 @@ export function AdminProducts() {
               </div>
             </div>
 
-            <Field label="Product image (optional)">
-              {form.image ? (
-                <div className="flex items-center gap-3">
-                  <img src={form.image} alt="Upload preview" className="h-16 w-14 rounded-sm object-cover ring-1 ring-black/10" />
-                  <button
-                    type="button"
-                    onClick={() => set('image', '')}
-                    className="flex items-center gap-1 text-xs text-stone-500 hover:text-[#a4524a]"
-                  >
-                    <X className="h-3.5 w-3.5" /> Remove image
-                  </button>
+            <Field label={`Product images (optional) — ${form.images.length} added`}>
+              {form.images.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-2">
+                  {form.images.map((src, i) => (
+                    <div key={i} className="relative">
+                      <img src={src} alt={`Upload ${i + 1}`} className="h-16 w-14 rounded-sm object-cover ring-1 ring-black/10" />
+                      <button
+                        type="button"
+                        onClick={() => removeImageAt(i)}
+                        aria-label={`Remove image ${i + 1}`}
+                        className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#1a1714] text-[#f4f1ea]"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              ) : (
-                <label className="flex cursor-pointer items-center justify-center gap-2 border border-dashed bg-white px-3 py-3 text-xs text-stone-500 hairline hover:border-[#1a1714]">
-                  <ImagePlus className="h-4 w-4" /> Upload a photo
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      try {
-                        set('image', await resizeImage(file));
-                        setImgError(null);
-                      } catch {
-                        setImgError('Could not read that image.');
-                      }
-                    }}
-                  />
-                </label>
               )}
+              <label className="flex cursor-pointer items-center justify-center gap-2 border border-dashed bg-white px-3 py-3 text-xs text-stone-500 hairline hover:border-[#1a1714]">
+                <ImagePlus className="h-4 w-4" /> {form.images.length > 0 ? 'Add more photos' : 'Upload photo(s)'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => onFiles(e.target.files)}
+                />
+              </label>
               {imgError && <p className="mt-1 text-xs text-[#a4524a]">{imgError}</p>}
             </Field>
           </div>
@@ -246,14 +294,19 @@ export function AdminProducts() {
               className="relative flex aspect-[4/5] max-h-64 items-center justify-center overflow-hidden rounded-sm"
               style={{ background: `linear-gradient(145deg,#efeae0,#e4ddce 55%,${form.colorSwatch} 150%)` }}
             >
-              {form.image ? (
-                <img src={form.image} alt={form.name || 'Product preview'} className="h-full w-full object-cover" />
+              {form.images[0] ? (
+                <img src={form.images[0]} alt={form.name || 'Product preview'} className="h-full w-full object-cover" />
               ) : (
                 <div className="text-center">
-                  <p className="eyebrow text-stone-500">{form.category}</p>
+                  <p className="eyebrow text-stone-500">{resolvedCategory || 'Category'}</p>
                   <p className="display text-2xl text-[#1a1714]">{form.name || 'Product name'}</p>
                   <span className="mt-2 inline-block h-4 w-4 rounded-full ring-1 ring-black/10" style={{ backgroundColor: form.colorSwatch }} />
                 </div>
+              )}
+              {form.images.length > 1 && (
+                <span className="absolute bottom-2 right-2 rounded-full bg-[#1a1714]/80 px-2 py-0.5 text-[0.6rem] font-medium text-[#f4f1ea]">
+                  +{form.images.length - 1} more
+                </span>
               )}
             </div>
             <div className="mt-3 flex items-center justify-between">
@@ -269,34 +322,40 @@ export function AdminProducts() {
             {items.length === 0 && (
               <p className="text-sm text-stone-500">None yet — add one and it shows on the main site.</p>
             )}
-            {items.map((p) => (
-              <div key={p.id} className="flex items-center gap-3 border bg-white p-3 hairline">
-                {p.image ? (
-                  <img src={p.image} alt={p.name} className="h-9 w-9 shrink-0 rounded-sm object-cover ring-1 ring-black/10" />
-                ) : (
-                  <span className="h-9 w-9 shrink-0 rounded-sm ring-1 ring-black/10" style={{ backgroundColor: p.colorSwatch }} />
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-[#1a1714]">{p.name}</p>
-                  <p className="text-xs text-stone-500">{p.category} · {usd(p.priceUsd)}</p>
+            {items.map((p) => {
+              const thumb = (p.images && p.images[0]) || p.image;
+              return (
+                <div key={p.id} className="flex items-center gap-3 border bg-white p-3 hairline">
+                  {thumb ? (
+                    <img src={thumb} alt={p.name} className="h-9 w-9 shrink-0 rounded-sm object-cover ring-1 ring-black/10" />
+                  ) : (
+                    <span className="h-9 w-9 shrink-0 rounded-sm ring-1 ring-black/10" style={{ backgroundColor: p.colorSwatch }} />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-[#1a1714]">{p.name}</p>
+                    <p className="text-xs text-stone-500">
+                      {p.category} · {usd(p.priceUsd)}
+                      {p.images && p.images.length > 1 ? ` · ${p.images.length} photos` : ''}
+                    </p>
+                  </div>
+                  <Link
+                    to={`/product/${p.id}`}
+                    aria-label={`View ${p.name} on the storefront`}
+                    className="flex items-center gap-1 text-xs text-[#6c9a7f] hover:underline"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> View
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => remove(p.id)}
+                    aria-label={`Remove ${p.name}`}
+                    className="flex h-8 w-8 items-center justify-center text-stone-400 hover:text-[#a4524a]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
-                <Link
-                  to={`/product/${p.id}`}
-                  aria-label={`View ${p.name} on the storefront`}
-                  className="flex items-center gap-1 text-xs text-[#6c9a7f] hover:underline"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" /> View
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => remove(p.id)}
-                  aria-label={`Remove ${p.name}`}
-                  className="flex h-8 w-8 items-center justify-center text-stone-400 hover:text-[#a4524a]"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
