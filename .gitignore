@@ -24,3 +24,6 @@ ml/datasets/cleaned/
 # Submission build output (regenerate with: git archive --format=zip --prefix=SELLA-ML-Fashion/ HEAD -o SELLA-ML-submission.zip)
 SELLA-ML-submission.zip
 *.zip
+
+# Graphify knowledge graph (generated; rebuild with: uv run --python 3.12 --with "graphifyy[sql,mcp]==0.9.127" python -m graphify update .)
+graphify-out/
