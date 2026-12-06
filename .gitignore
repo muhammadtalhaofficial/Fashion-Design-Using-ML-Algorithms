@@ -27,3 +27,6 @@ SELLA-ML-submission.zip
 
 # Graphify knowledge graph (generated; rebuild with: uv run --python 3.12 --with "graphifyy[sql,mcp]==0.9.127" python -m graphify update .)
 graphify-out/
+
+# Server-side custom-products database (generated at runtime)
+backend/app/data/*.db

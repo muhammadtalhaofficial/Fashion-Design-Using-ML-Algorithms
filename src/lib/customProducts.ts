@@ -1,8 +1,10 @@
-// Client-side custom products (MVP: no server DB).
+// Custom products added by the admin.
 //
-// The admin "Products" page writes garments here; the catalogue merges them so
-// they appear across the storefront immediately. Persisted in localStorage and
-// broadcast via a window event so open tabs re-read on change.
+// Source of truth is the backend sqlite store (/api/products/custom). The
+// browser keeps a localStorage MIRROR so the catalogue can merge custom
+// products synchronously; it is refreshed from the server on load and written
+// through on every change. If the server is offline, the mirror still works
+// (local-only), so the admin flow never breaks.
 
 import type { Category, ColorOption } from '../data/products';
 
@@ -27,6 +29,22 @@ export interface RawCustomProduct {
   createdAt: number;
 }
 
+/* ----------------------------- API base ----------------------------- */
+// Replicated locally (not imported from api/sella) to avoid a circular import
+// with data/products, which this module is imported by.
+function apiBase(): string {
+  let override: string | null = null;
+  try {
+    override = typeof window !== 'undefined' ? window.localStorage.getItem('sella.apiBase') : null;
+  } catch {
+    override = null;
+  }
+  const base =
+    override || (import.meta.env.VITE_API_BASE as string | undefined) || 'http://localhost:8000';
+  return base.replace(/\/$/, '');
+}
+
+/* --------------------------- local mirror --------------------------- */
 export function getRawCustomProducts(): RawCustomProduct[] {
   try {
     const raw = localStorage.getItem(KEY);
@@ -56,6 +74,41 @@ function makeId(name: string, existing: Set<string>): string {
   return id;
 }
 
+/* ------------------------- server write-through ------------------------- */
+function serverSave(record: RawCustomProduct): void {
+  // Fire-and-forget: the local mirror already updated the UI.
+  fetch(`${apiBase()}/api/products/custom`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(record),
+  }).catch(() => {
+    /* offline — local mirror still holds it */
+  });
+}
+
+function serverDelete(id: string): void {
+  fetch(`${apiBase()}/api/products/custom/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(
+    () => {},
+  );
+}
+
+/**
+ * Refresh the local mirror from the server (called on app load). On success the
+ * mirror is replaced with the server list and the catalogue re-reads; on failure
+ * the existing local mirror is kept.
+ */
+export async function syncCustomProductsFromServer(): Promise<void> {
+  try {
+    const res = await fetch(`${apiBase()}/api/products/custom`);
+    if (!res.ok) return;
+    const data = (await res.json()) as { products?: RawCustomProduct[] };
+    if (Array.isArray(data.products)) write(data.products);
+  } catch {
+    /* offline — keep the local mirror */
+  }
+}
+
+/* ------------------------------- mutations ------------------------------- */
 export function addCustomProduct(
   input: Omit<RawCustomProduct, 'id' | 'createdAt'>,
 ): RawCustomProduct {
@@ -63,16 +116,21 @@ export function addCustomProduct(
   const id = makeId(input.name, new Set(list.map((p) => p.id)));
   const record: RawCustomProduct = { ...input, id, createdAt: Date.now() };
   write([record, ...list]);
+  serverSave(record);
   return record;
 }
 
 export function removeCustomProduct(id: string): void {
   write(getRawCustomProducts().filter((p) => p.id !== id));
+  serverDelete(id);
 }
 
 export function updateCustomProduct(
   id: string,
   patch: Partial<Omit<RawCustomProduct, 'id' | 'createdAt'>>,
 ): void {
-  write(getRawCustomProducts().map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  const next = getRawCustomProducts().map((p) => (p.id === id ? { ...p, ...patch } : p));
+  write(next);
+  const updated = next.find((p) => p.id === id);
+  if (updated) serverSave(updated);
 }

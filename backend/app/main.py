@@ -14,6 +14,7 @@ from .schemas.ai import (
 )
 from .services import ai
 from .services import analytics
+from .services import products_store
 from .services import fit_model
 from .services import fit_tree
 from .services import fit_forest
@@ -196,6 +197,47 @@ def ai_sales():
 def ai_geography():
     """Customers / orders / revenue by country (UCI Online Retail II)."""
     return analytics.geography()
+
+
+# -------------------------------------------------------------------------
+# Custom products — server-side store (sqlite), mirrored to the frontend.
+# -------------------------------------------------------------------------
+class CustomProductPayload(BaseModel):
+    id: str
+    name: str
+    category: str
+    gender: str = "Unisex"
+    priceUsd: float = 0
+    tagline: str = ""
+    description: str = ""
+    colorName: str = ""
+    colorSwatch: str = ""
+    colorFamily: str = ""
+    images: list[str] = []
+    createdAt: int = 0
+
+
+@app.get("/api/products/custom")
+def list_custom_products():
+    """All admin-added products, newest first (server source of truth)."""
+    return {"products": products_store.list_all()}
+
+
+@app.post("/api/products/custom")
+def create_custom_product(payload: CustomProductPayload):
+    return products_store.upsert(payload.model_dump())
+
+
+@app.put("/api/products/custom/{product_id}")
+def update_custom_product(product_id: str, payload: CustomProductPayload):
+    data = payload.model_dump()
+    data["id"] = product_id
+    return products_store.upsert(data)
+
+
+@app.delete("/api/products/custom/{product_id}")
+def delete_custom_product(product_id: str):
+    return {"deleted": products_store.delete(product_id)}
 
 
 @app.post("/api/ai/fit-size")

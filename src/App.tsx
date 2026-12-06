@@ -4,6 +4,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { CartDrawer } from './components/CartDrawer';
 import { useRouter } from './lib/router';
+import { syncCustomProductsFromServer } from './lib/customProducts';
 import { Home } from './pages/Home';
 import { Shop } from './pages/Shop';
 import { Product } from './pages/Product';
@@ -69,6 +70,11 @@ export default function App() {
   useEffect(() => {
     if (path === '/dashboard') navigate('/admin');
   }, [path, navigate]);
+
+  // Pull admin-added products from the server into the local mirror on load.
+  useEffect(() => {
+    void syncCustomProductsFromServer();
+  }, []);
 
   if (path === '/admin' || path.startsWith('/admin/')) return <AdminApp />;
   return <StoreApp />;
