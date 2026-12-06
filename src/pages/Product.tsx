@@ -14,6 +14,7 @@ import { useWishlist } from '../lib/wishlist';
 import { usd } from '../lib/format';
 import { ProductMedia } from '../components/ProductMedia';
 import { ProductCard } from '../components/ProductCard';
+import { ProductReviews } from '../components/ProductReviews';
 import { SizeAdvisorModal } from '../components/SizeAdvisorModal';
 import {
   matchColors,
@@ -366,6 +367,9 @@ export function Product() {
             </div>
           </section>
         )}
+
+        {/* Reviews — each scored live by the trained sentiment model */}
+        <ProductReviews product={product} />
       </div>
 
       <SizeAdvisorModal
