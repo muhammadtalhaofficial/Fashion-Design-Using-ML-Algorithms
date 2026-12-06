@@ -8,10 +8,13 @@ export function AdminLogin() {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const ok = signIn(user, pass);
+    setBusy(true);
+    const ok = await signIn(user, pass);
+    setBusy(false);
     if (!ok) setError(true);
     // On success the gate re-renders into the console automatically.
   };
@@ -76,9 +79,10 @@ export function AdminLogin() {
 
           <button
             type="submit"
-            className="mt-6 w-full bg-[#1a1714] py-3 text-sm font-medium uppercase tracking-[0.12em] text-[#f4f1ea] transition-opacity hover:opacity-90"
+            disabled={busy}
+            className="mt-6 w-full bg-[#1a1714] py-3 text-sm font-medium uppercase tracking-[0.12em] text-[#f4f1ea] transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            Sign in
+            {busy ? 'Signing in…' : 'Sign in'}
           </button>
 
           {hint && (

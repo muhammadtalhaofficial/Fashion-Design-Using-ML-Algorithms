@@ -7,6 +7,7 @@
 // (local-only), so the admin flow never breaks.
 
 import type { Category, ColorOption } from '../data/products';
+import { apiBase, authHeader } from './apiBase';
 
 const KEY = 'sella.customProducts.v1';
 export const CATALOG_EVENT = 'sella:catalog-changed';
@@ -27,21 +28,6 @@ export interface RawCustomProduct {
   image?: string;
   images?: string[];
   createdAt: number;
-}
-
-/* ----------------------------- API base ----------------------------- */
-// Replicated locally (not imported from api/sella) to avoid a circular import
-// with data/products, which this module is imported by.
-function apiBase(): string {
-  let override: string | null = null;
-  try {
-    override = typeof window !== 'undefined' ? window.localStorage.getItem('sella.apiBase') : null;
-  } catch {
-    override = null;
-  }
-  const base =
-    override || (import.meta.env.VITE_API_BASE as string | undefined) || 'http://localhost:8000';
-  return base.replace(/\/$/, '');
 }
 
 /* --------------------------- local mirror --------------------------- */
@@ -76,10 +62,10 @@ function makeId(name: string, existing: Set<string>): string {
 
 /* ------------------------- server write-through ------------------------- */
 function serverSave(record: RawCustomProduct): void {
-  // Fire-and-forget: the local mirror already updated the UI.
+  // Fire-and-forget: the local mirror already updated the UI. Admin-protected.
   fetch(`${apiBase()}/api/products/custom`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...authHeader() },
     body: JSON.stringify(record),
   }).catch(() => {
     /* offline — local mirror still holds it */
@@ -87,9 +73,10 @@ function serverSave(record: RawCustomProduct): void {
 }
 
 function serverDelete(id: string): void {
-  fetch(`${apiBase()}/api/products/custom/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(
-    () => {},
-  );
+  fetch(`${apiBase()}/api/products/custom/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeader(),
+  }).catch(() => {});
 }
 
 /**

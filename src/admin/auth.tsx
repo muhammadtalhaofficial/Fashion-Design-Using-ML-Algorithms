@@ -1,65 +1,92 @@
-// Admin sign-in gate.
+// Admin sign-in gate — backed by server-side authentication.
 //
-// This is a FRONT-END-ONLY demo gate: it keeps the admin console separated from
-// the storefront and is a placeholder for real authentication. When the FastAPI
-// backend is connected, `signIn` should post to an auth endpoint and store a
-// real session token instead of this local flag. Do not treat it as security.
+// signIn posts to /api/admin/login; on success the backend returns a signed
+// session token which is stored and sent on admin-protected API calls. The gate
+// is authed while a valid token is held (re-verified against /api/admin/me on
+// load). Credentials are checked on the server, not in the browser.
 
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
+import { ADMIN_TOKEN_KEY, apiBase, authHeader } from '../lib/apiBase';
 
-const KEY = 'sella.admin.session.v1';
-
-// Demo credentials. Override via Vite env vars for a slightly less obvious gate.
+// Demo credentials shown on the login card (the real check is server-side).
 const DEMO_USER = (import.meta.env.VITE_ADMIN_USER as string | undefined) || 'admin';
 const DEMO_PASS = (import.meta.env.VITE_ADMIN_PASSCODE as string | undefined) || 'sella2024';
-// Only reveal the hint when the default demo passcode is in use.
 const USING_DEFAULTS = !import.meta.env.VITE_ADMIN_PASSCODE;
 
 interface AuthState {
   isAuthed: boolean;
-  signIn: (user: string, pass: string) => boolean;
+  signIn: (user: string, pass: string) => Promise<boolean>;
   signOut: () => void;
-  /** Demo credentials to show on the login card (only when defaults are used). */
   hint: { user: string; pass: string } | null;
 }
 
 const AuthContext = createContext<AuthState | null>(null);
 
+function setToken(token: string | null) {
+  try {
+    if (token) sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
+    else sessionStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [isAuthed, setAuthed] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem(KEY) === 'ok';
+      return Boolean(sessionStorage.getItem(ADMIN_TOKEN_KEY));
     } catch {
       return false;
     }
   });
 
-  const signIn = useCallback((user: string, pass: string) => {
-    const ok = user.trim().toLowerCase() === DEMO_USER.toLowerCase() && pass === DEMO_PASS;
-    if (ok) {
-      try {
-        sessionStorage.setItem(KEY, 'ok');
-      } catch {
-        /* ignore */
-      }
+  // Re-verify a held token against the server on load; drop it if invalid/expired.
+  useEffect(() => {
+    let active = true;
+    if (!isAuthed) return;
+    fetch(`${apiBase()}/api/admin/me`, { headers: authHeader() })
+      .then((r) => {
+        if (active && !r.ok) {
+          setToken(null);
+          setAuthed(false);
+        }
+      })
+      .catch(() => {
+        /* backend offline — keep the optimistic session so the console still opens */
+      });
+    return () => {
+      active = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const signIn = useCallback(async (user: string, pass: string) => {
+    try {
+      const res = await fetch(`${apiBase()}/api/admin/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user, password: pass }),
+      });
+      if (!res.ok) return false;
+      const data = (await res.json()) as { token?: string };
+      if (!data.token) return false;
+      setToken(data.token);
       setAuthed(true);
+      return true;
+    } catch {
+      return false;
     }
-    return ok;
   }, []);
 
   const signOut = useCallback(() => {
-    try {
-      sessionStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
-    }
+    setToken(null);
     setAuthed(false);
   }, []);
 
@@ -78,6 +105,6 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
 export function useAdminAuth(): AuthState {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAdminAuth must be used within AdminAuthProvider');
+  if (!ctx) throw new Error('useAdminAuth must be used within an AdminAuthProvider');
   return ctx;
 }

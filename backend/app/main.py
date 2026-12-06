@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -14,6 +14,7 @@ from .schemas.ai import (
 )
 from .services import ai
 from .services import analytics
+from .services import auth
 from .services import products_store
 from .services import fit_model
 from .services import fit_tree
@@ -200,6 +201,35 @@ def ai_geography():
 
 
 # -------------------------------------------------------------------------
+# Admin auth — server-side credential check + signed session token.
+# -------------------------------------------------------------------------
+class LoginPayload(BaseModel):
+    user: str
+    password: str
+
+
+def require_admin(authorization: str | None = Header(default=None)) -> str:
+    """Dependency: require a valid 'Authorization: Bearer <token>' admin token."""
+    token = authorization.split(" ", 1)[1] if authorization and " " in authorization else authorization
+    user = auth.verify_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Admin authentication required")
+    return user
+
+
+@app.post("/api/admin/login")
+def admin_login(payload: LoginPayload):
+    if not auth.verify_credentials(payload.user, payload.password):
+        raise HTTPException(status_code=401, detail="Incorrect username or password")
+    return {"token": auth.make_token(payload.user.strip().lower()), "user": payload.user.strip().lower()}
+
+
+@app.get("/api/admin/me")
+def admin_me(user: str = Depends(require_admin)):
+    return {"user": user}
+
+
+# -------------------------------------------------------------------------
 # Custom products — server-side store (sqlite), mirrored to the frontend.
 # -------------------------------------------------------------------------
 class CustomProductPayload(BaseModel):
@@ -224,19 +254,19 @@ def list_custom_products():
 
 
 @app.post("/api/products/custom")
-def create_custom_product(payload: CustomProductPayload):
+def create_custom_product(payload: CustomProductPayload, _: str = Depends(require_admin)):
     return products_store.upsert(payload.model_dump())
 
 
 @app.put("/api/products/custom/{product_id}")
-def update_custom_product(product_id: str, payload: CustomProductPayload):
+def update_custom_product(product_id: str, payload: CustomProductPayload, _: str = Depends(require_admin)):
     data = payload.model_dump()
     data["id"] = product_id
     return products_store.upsert(data)
 
 
 @app.delete("/api/products/custom/{product_id}")
-def delete_custom_product(product_id: str):
+def delete_custom_product(product_id: str, _: str = Depends(require_admin)):
     return {"deleted": products_store.delete(product_id)}
 
 
