@@ -15,6 +15,7 @@ from .schemas.ai import (
 from .services import ai
 from .services import analytics
 from .services import auth
+from .services import orders_store
 from .services import products_store
 from .services import fit_model
 from .services import fit_tree
@@ -268,6 +269,40 @@ def update_custom_product(product_id: str, payload: CustomProductPayload, _: str
 @app.delete("/api/products/custom/{product_id}")
 def delete_custom_product(product_id: str, _: str = Depends(require_admin)):
     return {"deleted": products_store.delete(product_id)}
+
+
+# -------------------------------------------------------------------------
+# Orders — MOCK checkout. Records an order server-side; takes NO payment.
+# -------------------------------------------------------------------------
+class OrderItem(BaseModel):
+    productId: str
+    name: str = ""
+    size: str = ""
+    colorName: str = ""
+    qty: int = 1
+    priceUsd: float = 0
+
+
+class OrderPayload(BaseModel):
+    customerName: str = ""
+    email: str = ""
+    address: str = ""
+    items: list[OrderItem] = []
+
+
+@app.post("/api/orders")
+def create_order(payload: OrderPayload):
+    """Record a mock order (no payment is processed, no card data collected)."""
+    data = payload.model_dump()
+    if not data["items"]:
+        raise HTTPException(status_code=400, detail="Cannot place an empty order")
+    return orders_store.create(data)
+
+
+@app.get("/api/orders")
+def list_orders(_: str = Depends(require_admin)):
+    """Admin-only: recent orders."""
+    return {"orders": orders_store.list_all()}
 
 
 @app.post("/api/ai/fit-size")

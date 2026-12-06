@@ -9,6 +9,7 @@ import { Home } from './pages/Home';
 import { Shop } from './pages/Shop';
 import { Product } from './pages/Product';
 import { Wishlist } from './pages/Wishlist';
+import { Checkout } from './pages/Checkout';
 import { TryVirtually } from './pages/TryVirtually';
 import { AdminLayout } from './admin/AdminLayout';
 import { AdminOverview } from './admin/AdminOverview';
@@ -43,6 +44,7 @@ function StoreRoutes() {
   if (path.startsWith('/product/')) return <Product />;
   if (path.startsWith('/shop')) return <Shop />;
   if (path === '/wishlist') return <Wishlist />;
+  if (path === '/checkout') return <Checkout />;
   if (path === '/try-virtually') return <TryVirtually />;
   return <Home />;
 }

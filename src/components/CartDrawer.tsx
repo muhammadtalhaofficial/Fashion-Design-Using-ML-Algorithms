@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { useCart } from '../lib/cart';
+import { useRouter } from '../lib/router';
 import { usd } from '../lib/format';
 import { ProductMedia } from './ProductMedia';
 
 export function CartDrawer() {
   const { isOpen, close, resolved, count, subtotal, updateQty, remove } = useCart();
+  const { navigate } = useRouter();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
@@ -110,6 +112,10 @@ export function CartDrawer() {
             </p>
             <button
               type="button"
+              onClick={() => {
+                close();
+                navigate('/checkout');
+              }}
               className="mt-4 w-full bg-[#1a1714] py-3.5 text-sm font-medium uppercase tracking-[0.12em] text-[#f4f1ea] transition-opacity hover:opacity-90"
             >
               Checkout
