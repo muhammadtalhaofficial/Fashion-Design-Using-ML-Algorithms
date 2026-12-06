@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BrainCircuit, MessageSquareText, PieChart, Users, MapPin, Sparkles } from 'lucide-react';
 import {
+  getGeography,
   getSales,
   getSegments,
   getSentiment,
   predictSentiment,
+  type GeographyResult,
   type SalesResult,
   type SegmentsResult,
   type SentimentPrediction,
@@ -18,17 +20,21 @@ export function AdminAnalytics() {
   const [sentiment, setSentiment] = useState<SentimentSummary | null>(null);
   const [segments, setSegments] = useState<SegmentsResult | null>(null);
   const [sales, setSales] = useState<SalesResult | null>(null);
+  const [geography, setGeography] = useState<GeographyResult | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getSentiment(), getSegments(), getSales()]).then(([se, sg, sa]) => {
-      if (!active) return;
-      setSentiment(se);
-      setSegments(sg);
-      setSales(sa);
-      setLoaded(true);
-    });
+    Promise.all([getSentiment(), getSegments(), getSales(), getGeography()]).then(
+      ([se, sg, sa, ge]) => {
+        if (!active) return;
+        setSentiment(se);
+        setSegments(sg);
+        setSales(sa);
+        setGeography(ge);
+        setLoaded(true);
+      },
+    );
     return () => {
       active = false;
     };
@@ -47,7 +53,7 @@ export function AdminAnalytics() {
       <SentimentPanel data={sentiment} loaded={loaded} />
       <SalesPanel data={sales} loaded={loaded} />
       <SegmentsPanel data={segments} loaded={loaded} />
-      <GeographyPanel />
+      <GeographyPanel data={geography} loaded={loaded} />
     </div>
   );
 }
@@ -261,18 +267,81 @@ function SegmentsPanel({ data, loaded }: { data: SegmentsResult | null; loaded: 
   );
 }
 
-function GeographyPanel() {
+function GeographyPanel({ data, loaded }: { data: GeographyResult | null; loaded: boolean }) {
+  const maxCust = useMemo(
+    () => (data ? Math.max(...data.top_by_customers.map((r) => r.customers), 1) : 1),
+    [data],
+  );
   return (
-    <Section icon={MapPin} title="Where customers come from" subtitle="UCI Online Retail II">
-      <div className="rounded-sm border border-dashed bg-[#efeae0] p-5 hairline">
-        <p className="text-sm font-medium text-[#1a1714]">Awaiting dataset</p>
-        <p className="mt-1 text-xs leading-relaxed text-stone-500">
-          Real customer geography isn't in the H&amp;M or RentTheRunway data. Drop{' '}
-          <span className="font-mono">online_retail_II.csv</span> into{' '}
-          <span className="font-mono">ml/datasets/raw/</span> (Kaggle “Online Retail II UCI”, has a
-          Country column) and this panel becomes a customers-by-country breakdown.
-        </p>
-      </div>
+    <Section icon={MapPin} title="Where customers come from" subtitle={data?.dataset}>
+      {!loaded ? (
+        <Skeleton />
+      ) : !data ? (
+        <Unavailable
+          what="country aggregate (streaming the Online Retail II workbook)"
+          cmd="ml/13_geography/aggregate.py"
+        />
+      ) : (
+        <div className="space-y-6">
+          <div className="flex flex-wrap gap-4">
+            <Kpi label="Countries" value={String(data.countries)} />
+            <Kpi label="Identified customers" value={compactNum(data.total_customers)} />
+            <Kpi label="Total revenue" value={`£${compactNum(data.total_revenue)}`} accent />
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr]">
+            {/* Customers by country — ranked bars */}
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+                Customers by country
+              </p>
+              <div className="mt-3 space-y-1.5">
+                {data.top_by_customers.map((r) => (
+                  <div key={r.country} className="flex items-center gap-3">
+                    <span className="w-28 shrink-0 truncate text-sm text-[#1a1714]">{r.country}</span>
+                    <div className="h-4 flex-1 overflow-hidden rounded-sm bg-[#efeae0]">
+                      <div
+                        className="h-full rounded-sm bg-[#6c9a7f]"
+                        style={{ width: `${Math.max(2, (r.customers / maxCust) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="w-24 text-right text-xs tabular-nums text-stone-500">
+                      {compactNum(r.customers)} · {r.customer_pct}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Revenue by country — table */}
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
+                Revenue by country
+              </p>
+              <div className="mt-3 overflow-hidden border bg-white hairline">
+                {data.top_by_revenue.slice(0, 8).map((r, i) => (
+                  <div
+                    key={r.country}
+                    className="flex items-center gap-3 border-b px-3 py-2 last:border-b-0 hairline"
+                  >
+                    <span className="w-5 text-xs tabular-nums text-stone-400">{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm text-[#1a1714]">{r.country}</p>
+                      <p className="truncate text-[0.66rem] text-stone-400">
+                        {compactNum(r.invoices)} orders
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold tabular-nums text-[#43765a]">
+                      £{compactNum(r.revenue)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="text-[0.68rem] text-stone-400">{data.method}</p>
+        </div>
+      )}
     </Section>
   );
 }

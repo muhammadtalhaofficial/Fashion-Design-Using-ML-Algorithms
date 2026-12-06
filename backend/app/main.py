@@ -192,6 +192,12 @@ def ai_sales():
     return analytics.sales()
 
 
+@app.get("/api/ai/geography")
+def ai_geography():
+    """Customers / orders / revenue by country (UCI Online Retail II)."""
+    return analytics.geography()
+
+
 @app.post("/api/ai/fit-size")
 def ai_fit_size(payload: FitSizeRequest):
     """Trained model as a size recommender: the size maximising P(fit)."""

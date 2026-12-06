@@ -19,6 +19,7 @@ _ML = Path(__file__).resolve().parents[3] / "ml"
 _SENTIMENT = _ML / "10_sentiment" / "artifacts" / "sentiment_nb.json"
 _SEGMENTS = _ML / "11_segments" / "artifacts" / "segments_kmeans.json"
 _SALES = _ML / "12_sales" / "artifacts" / "sales.json"
+_GEOGRAPHY = _ML / "13_geography" / "artifacts" / "geography.json"
 
 _TOK = re.compile(r"[a-z']+")
 
@@ -102,6 +103,14 @@ def segments():
 
 def sales():
     d = _load(_SALES)
+    if not d:
+        return {"status": "unavailable"}
+    d["status"] = "ok"
+    return d
+
+
+def geography():
+    d = _load(_GEOGRAPHY)
     if not d:
         return {"status": "unavailable"}
     d["status"] = "ok"

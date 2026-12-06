@@ -1,0 +1,229 @@
+{
+  "task": "customer geography (customers / orders / revenue by country)",
+  "dataset": "UCI Online Retail II (2009-2011, UK online retailer)",
+  "method": "streamed .xlsx aggregation (zipfile + XML pull parser, no pandas)",
+  "total_rows": 1067371,
+  "total_customers": 5942,
+  "total_revenue": 20814292.0,
+  "countries": 43,
+  "top_by_customers": [
+    {
+      "country": "United Kingdom",
+      "customers": 5410,
+      "invoices": 49108,
+      "units": 9634240,
+      "revenue": 17712675.21,
+      "revenue_pct": 85.1,
+      "customer_pct": 91.05
+    },
+    {
+      "country": "Germany",
+      "customers": 107,
+      "invoices": 1095,
+      "units": 228003,
+      "revenue": 431262.46,
+      "revenue_pct": 2.07,
+      "customer_pct": 1.8
+    },
+    {
+      "country": "France",
+      "customers": 95,
+      "invoices": 746,
+      "units": 275288,
+      "revenue": 356944.6,
+      "revenue_pct": 1.71,
+      "customer_pct": 1.6
+    },
+    {
+      "country": "Spain",
+      "customers": 41,
+      "invoices": 188,
+      "units": 50807,
+      "revenue": 109178.53,
+      "revenue_pct": 0.52,
+      "customer_pct": 0.69
+    },
+    {
+      "country": "Belgium",
+      "customers": 29,
+      "invoices": 183,
+      "units": 35312,
+      "revenue": 65753.42,
+      "revenue_pct": 0.32,
+      "customer_pct": 0.49
+    },
+    {
+      "country": "Portugal",
+      "customers": 24,
+      "invoices": 124,
+      "units": 28409,
+      "revenue": 58016.65,
+      "revenue_pct": 0.28,
+      "customer_pct": 0.4
+    },
+    {
+      "country": "Netherlands",
+      "customers": 23,
+      "invoices": 250,
+      "units": 384617,
+      "revenue": 554232.34,
+      "revenue_pct": 2.66,
+      "customer_pct": 0.39
+    },
+    {
+      "country": "Switzerland",
+      "customers": 22,
+      "invoices": 123,
+      "units": 52885,
+      "revenue": 101011.29,
+      "revenue_pct": 0.49,
+      "customer_pct": 0.37
+    },
+    {
+      "country": "Sweden",
+      "customers": 19,
+      "invoices": 129,
+      "units": 88650,
+      "revenue": 91903.72,
+      "revenue_pct": 0.44,
+      "customer_pct": 0.32
+    },
+    {
+      "country": "Italy",
+      "customers": 17,
+      "invoices": 92,
+      "units": 15501,
+      "revenue": 32550.42,
+      "revenue_pct": 0.16,
+      "customer_pct": 0.29
+    },
+    {
+      "country": "Australia",
+      "customers": 15,
+      "invoices": 117,
+      "units": 104398,
+      "revenue": 169968.11,
+      "revenue_pct": 0.82,
+      "customer_pct": 0.25
+    },
+    {
+      "country": "Finland",
+      "customers": 15,
+      "invoices": 68,
+      "units": 14375,
+      "revenue": 29925.54,
+      "revenue_pct": 0.14,
+      "customer_pct": 0.25
+    }
+  ],
+  "top_by_revenue": [
+    {
+      "country": "United Kingdom",
+      "customers": 5410,
+      "invoices": 49108,
+      "units": 9634240,
+      "revenue": 17712675.21,
+      "revenue_pct": 85.1,
+      "customer_pct": 91.05
+    },
+    {
+      "country": "EIRE",
+      "customers": 5,
+      "invoices": 806,
+      "units": 340564,
+      "revenue": 664431.78,
+      "revenue_pct": 3.19,
+      "customer_pct": 0.08
+    },
+    {
+      "country": "Netherlands",
+      "customers": 23,
+      "invoices": 250,
+      "units": 384617,
+      "revenue": 554232.34,
+      "revenue_pct": 2.66,
+      "customer_pct": 0.39
+    },
+    {
+      "country": "Germany",
+      "customers": 107,
+      "invoices": 1095,
+      "units": 228003,
+      "revenue": 431262.46,
+      "revenue_pct": 2.07,
+      "customer_pct": 1.8
+    },
+    {
+      "country": "France",
+      "customers": 95,
+      "invoices": 746,
+      "units": 275288,
+      "revenue": 356944.6,
+      "revenue_pct": 1.71,
+      "customer_pct": 1.6
+    },
+    {
+      "country": "Australia",
+      "customers": 15,
+      "invoices": 117,
+      "units": 104398,
+      "revenue": 169968.11,
+      "revenue_pct": 0.82,
+      "customer_pct": 0.25
+    },
+    {
+      "country": "Spain",
+      "customers": 41,
+      "invoices": 188,
+      "units": 50807,
+      "revenue": 109178.53,
+      "revenue_pct": 0.52,
+      "customer_pct": 0.69
+    },
+    {
+      "country": "Switzerland",
+      "customers": 22,
+      "invoices": 123,
+      "units": 52885,
+      "revenue": 101011.29,
+      "revenue_pct": 0.49,
+      "customer_pct": 0.37
+    },
+    {
+      "country": "Sweden",
+      "customers": 19,
+      "invoices": 129,
+      "units": 88650,
+      "revenue": 91903.72,
+      "revenue_pct": 0.44,
+      "customer_pct": 0.32
+    },
+    {
+      "country": "Denmark",
+      "customers": 12,
+      "invoices": 53,
+      "units": 237925,
+      "revenue": 69862.19,
+      "revenue_pct": 0.34,
+      "customer_pct": 0.2
+    },
+    {
+      "country": "Belgium",
+      "customers": 29,
+      "invoices": 183,
+      "units": 35312,
+      "revenue": 65753.42,
+      "revenue_pct": 0.32,
+      "customer_pct": 0.49
+    },
+    {
+      "country": "Norway",
+      "customers": 13,
+      "invoices": 53,
+      "units": 27205,
+      "revenue": 60109.62,
+      "revenue_pct": 0.29,
+      "customer_pct": 0.22
+    }
+  ]
+}

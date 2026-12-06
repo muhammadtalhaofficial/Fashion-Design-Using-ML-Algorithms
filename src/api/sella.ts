@@ -810,4 +810,36 @@ export async function getSales(): Promise<SalesResult | null> {
   }
 }
 
+export interface CountryRow {
+  country: string;
+  customers: number;
+  invoices: number;
+  units: number;
+  revenue: number;
+  revenue_pct: number;
+  customer_pct: number;
+}
+
+export interface GeographyResult {
+  dataset: string;
+  method: string;
+  total_rows: number;
+  total_customers: number;
+  total_revenue: number;
+  countries: number;
+  top_by_customers: CountryRow[];
+  top_by_revenue: CountryRow[];
+}
+
+export async function getGeography(): Promise<GeographyResult | null> {
+  try {
+    const res = await fetch(`${API_BASE}/api/ai/geography`);
+    if (!res.ok) return null;
+    const d = await res.json();
+    return d && d.status === 'ok' ? (d as GeographyResult) : null;
+  } catch {
+    return null;
+  }
+}
+
 export { API_BASE };
