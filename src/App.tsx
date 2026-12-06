@@ -17,6 +17,7 @@ import { AdminForecast } from './admin/AdminForecast';
 import { AdminAnalytics } from './admin/AdminAnalytics';
 import { AdminInventory } from './admin/AdminInventory';
 import { AdminProducts } from './admin/AdminProducts';
+import { AdminOrders } from './admin/AdminOrders';
 import { AdminRules } from './admin/AdminRules';
 import { AdminLogin } from './admin/AdminLogin';
 import { useAdminAuth } from './admin/auth';
@@ -32,6 +33,7 @@ function AdminApp() {
   if (path === '/admin/forecast') page = <AdminForecast />;
   else if (path === '/admin/inventory') page = <AdminInventory />;
   else if (path === '/admin/products') page = <AdminProducts />;
+  else if (path === '/admin/orders') page = <AdminOrders />;
   else if (path === '/admin/analytics') page = <AdminAnalytics />;
   else if (path === '/admin/rules') page = <AdminRules />;
   return <AdminLayout>{page}</AdminLayout>;
