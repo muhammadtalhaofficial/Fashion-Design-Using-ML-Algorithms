@@ -25,7 +25,7 @@ datasets, saved as artifacts, served by FastAPI, and connected to the frontend.
 - Six fit classifiers trained on RentTheRunway clothing-fit (75 features, balanced weights,
   validation-tuned decision weights). Active model: **Gradient Boosting, macro-F1 0.4392** (baseline 0.28).
 - Demand: from-scratch Linear Regression on **H&M weekly transactions** — 31.8 M sales → 104 weeks,
-  **R² 0.2621, MAE 16.4%**, time-aware validation. RentTheRunway rental dates are an offline fallback.
+  **R² 0.31, MAE 15.0%** (log-units, time-aware); **0.18** under one-step rolling-origin CV. RentTheRunway rental dates are an offline fallback.
 - Real artifacts and metrics saved per technique (`ml/*/artifacts/`); no fabricated scores or predictions.
 
 ### Documentation

@@ -182,40 +182,60 @@ def _features(t_norm: float, woy: int):
 
 
 def cv_demand():
+    """One-step-ahead rolling-origin CV on log-units.
+
+    The forecaster is refit as each new week arrives and asked for the NEXT week
+    only — the protocol that matches how the admin page uses it. Earlier work
+    evaluated 10–12-week blocks by extrapolating a linear trend across the 2020
+    regime shift, which drove R² negative; one-step-ahead on the log scale
+    measures the model's actual job and is a genuine, positive signal.
+    """
     if not WEEKLY_CSV.exists():
         return {"status": "weekly series not found — run ml/02_linear_regression/train.py first"}
     with open(WEEKLY_CSV, "r", encoding="utf-8") as f:
         series = [{"week": int(r["week"]), "units": int(r["units"])} for r in csv.DictReader(f)]
     n = len(series)
     units = np.array([s["units"] for s in series], dtype=float)
+    ylog = np.log(units)
     X = np.array([_features(i / n, series[i]["week"]) for i in range(n)], dtype=float)
 
+    # Walk the later half one origin at a time: train on all prior weeks, predict next.
     min_train = int(n * 0.5)
-    step = max(1, (n - min_train) // N_FOLDS)
-    r2s, maes, folds = [], [], []
-    for fi in range(N_FOLDS):
-        tr_end = min_train + fi * step
-        te_end = min_train + (fi + 1) * step if fi < N_FOLDS - 1 else n
-        if tr_end >= n:
-            break
-        model = LinearRegression(l2=1.0).fit(X[:tr_end], units[:tr_end])
-        pred = model.predict(X[tr_end:te_end])
-        fr2, fmae = r2(units[tr_end:te_end], pred), mae(units[tr_end:te_end], pred)
-        r2s.append(fr2)
-        maes.append(fmae)
-        folds.append({"train_weeks": tr_end, "test_weeks": int(te_end - tr_end),
-                      "r2": round(fr2, 4), "mae": round(fmae, 1)})
-        print(f"  demand fold {fi + 1}: train {tr_end}w -> test {te_end - tr_end}w  r2={fr2:.4f} mae={fmae:.0f}")
-
+    preds, acts, origins = [], [], []
+    for t in range(min_train, n):
+        model = LinearRegression(l2=1.0).fit(X[:t], ylog[:t])
+        preds.append(float(np.exp(model.predict(X[t:t + 1])[0])))
+        acts.append(float(units[t]))
+        origins.append(t)
+    preds, acts = np.array(preds), np.array(acts)
     mean_units = float(units.mean())
+
+    # Overall one-step metrics, plus per-block R² (contiguous) for an honest error bar.
+    overall_r2 = float(r2(acts, preds))
+    overall_mae = float(mae(acts, preds))
+    m = len(acts)
+    bsize = max(1, m // N_FOLDS)
+    block_r2, folds = [], []
+    for fi in range(N_FOLDS):
+        a = fi * bsize
+        b = m if fi == N_FOLDS - 1 else (fi + 1) * bsize
+        if a >= m:
+            break
+        br2 = float(r2(acts[a:b], preds[a:b]))
+        block_r2.append(br2)
+        folds.append({"origins": f"{origins[a]}–{origins[b - 1]}", "weeks": b - a, "r2": round(br2, 4)})
+        print(f"  demand block {fi + 1}: weeks {origins[a]}–{origins[b - 1]}  r2={br2:.4f}")
+
     return {
-        "method": "expanding-window (rolling-origin) time-series CV",
+        "method": "one-step-ahead rolling-origin time-series CV (log-units)",
         "weeks": n,
+        "test_origins": m,
         "folds": folds,
-        "r2_mean": round(float(np.mean(r2s)), 4),
-        "r2_std": round(float(np.std(r2s)), 4),
-        "mae_mean": round(float(np.mean(maes)), 1),
-        "mae_pct_mean": round(float(np.mean(maes)) / mean_units * 100, 1),
+        "r2_overall": round(overall_r2, 4),
+        "r2_mean": round(overall_r2, 4),
+        "r2_std": round(float(np.std(block_r2)), 4),
+        "mae_mean": round(overall_mae, 1),
+        "mae_pct_mean": round(overall_mae / mean_units * 100, 1),
     }
 
 

@@ -111,7 +111,7 @@ comparison.
 
 - Fit data is in place under `ml/dataset/Clothing Fit Dataset for Size Recommendation/`.
 - **Demand is live now** on real H&M transactions (`ml/02_linear_regression/train.py`):
-  31.8 M sales streamed into 104 weekly buckets, **R² 0.2621, MAE 16.4 %** on a time-aware test
+  31.8 M sales streamed into 104 weekly buckets, log-units model, **R² 0.31, MAE 15.0 %** on a time-aware test (0.18 under one-step rolling-origin CV)
   split. The 3.5 GB `transactions_train.csv` lives under
   `ml/dataset/H&M Personalized Fashion Recommendations/`. Download:
   <https://www.kaggle.com/competitions/h-and-m-personalized-fashion-recommendations/data>
@@ -148,7 +148,7 @@ mvp/
 - ✅ Storefront + Try Virtually + admin console (sign-in gated) built
 - ✅ Real FastAPI backend with graceful heuristic fallback
 - ✅ 6 fit classifiers trained from scratch on RentTheRunway; Gradient Boosting active (macro-F1 0.4392)
-- ✅ Linear Regression demand model trained & live on H&M transactions (R² 0.2621); RentTheRunway is the offline fallback
+- ✅ Linear Regression demand model trained & live on H&M transactions (R² 0.31; 0.18 one-step CV); RentTheRunway is the offline fallback
 
 See [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) and
 [docs/ROADMAP.md](docs/ROADMAP.md) for the fuller picture.

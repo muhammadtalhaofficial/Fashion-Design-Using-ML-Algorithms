@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05",
+  "generated_at": "2026-12-06",
   "n_folds": 5,
   "fit_dataset": "RentTheRunway clothing-fit (UCSD McAuley / Misra et al. 2018)",
   "fit_rows": 179247,
@@ -217,43 +217,40 @@
   },
   "demand_dataset": "H&M Personalized Fashion Recommendations (Kaggle)",
   "demand": {
-    "method": "expanding-window (rolling-origin) time-series CV",
+    "method": "one-step-ahead rolling-origin time-series CV (log-units)",
     "weeks": 104,
+    "test_origins": 52,
     "folds": [
       {
-        "train_weeks": 52,
-        "test_weeks": 10,
-        "r2": -0.0462,
-        "mae": 69700.8
+        "origins": "52\u201361",
+        "weeks": 10,
+        "r2": -0.1537
       },
       {
-        "train_weeks": 62,
-        "test_weeks": 10,
-        "r2": -0.5701,
-        "mae": 37751.9
+        "origins": "62\u201371",
+        "weeks": 10,
+        "r2": -0.2108
       },
       {
-        "train_weeks": 72,
-        "test_weeks": 10,
-        "r2": 0.1357,
-        "mae": 48941.5
+        "origins": "72\u201381",
+        "weeks": 10,
+        "r2": 0.0381
       },
       {
-        "train_weeks": 82,
-        "test_weeks": 10,
-        "r2": 0.1819,
-        "mae": 76302.0
+        "origins": "82\u201391",
+        "weeks": 10,
+        "r2": 0.1296
       },
       {
-        "train_weeks": 92,
-        "test_weeks": 12,
-        "r2": -0.8354,
-        "mae": 35767.6
+        "origins": "92\u2013103",
+        "weeks": 12,
+        "r2": 0.2073
       }
     ],
-    "r2_mean": -0.2268,
-    "r2_std": 0.4048,
-    "mae_mean": 53692.8,
-    "mae_pct_mean": 17.7
+    "r2_overall": 0.1764,
+    "r2_mean": 0.1764,
+    "r2_std": 0.1608,
+    "mae_mean": 48787.6,
+    "mae_pct_mean": 16.1
   }
 }

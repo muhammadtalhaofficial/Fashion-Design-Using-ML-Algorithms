@@ -117,38 +117,43 @@ def main():
 
     units = np.array([b["units"] for b in series], dtype=float)
     X = np.array([features(i / n, series[i]["week"]) for i in range(n)], dtype=float)
+    # Model weekly units on the LOG scale: demand is positive and right-skewed,
+    # so variance grows with the level. Fitting log-units stabilises that, keeps
+    # forecasts positive, and gives an asymmetric (multiplicative) band — a
+    # better fit than raw least squares. Predictions are exp()-ed back to units.
+    ylog = np.log(units)
 
     # Time-aware split: earlier 80% train, later 20% test (chronological).
     n_tr = int(n * 0.8)
-    Xtr, ytr = X[:n_tr], units[:n_tr]
-    Xte, yte = X[n_tr:], units[n_tr:]
+    Xtr, ytr_log = X[:n_tr], ylog[:n_tr]
+    yte = units[n_tr:]
 
-    model = LinearRegression(l2=1.0).fit(Xtr, ytr)
-    pred_te = model.predict(Xte)
+    model = LinearRegression(l2=1.0).fit(Xtr, ytr_log)
+    pred_te = np.exp(model.predict(X[n_tr:]))  # back to units
     metrics = {
         "mae": round(mae(yte, pred_te), 1),
         "rmse": round(rmse(yte, pred_te), 1),
         "r2": round(r2(yte, pred_te), 4),
         "mae_pct": round(mae(yte, pred_te) / yte.mean() * 100, 1),
     }
-    resid_std = float(np.std(units - model.predict(X)))
+    resid_std = float(np.std(ylog - model.predict(X)))  # residual std in LOG space
 
     print(f"\nWeeks: {n} (train {n_tr}, test {n - n_tr})")
-    print("Test metrics:", metrics)
+    print("Test metrics (back-transformed to units):", metrics)
 
-    # In-sample fitted line + forward forecast with a band.
-    fitted = model.predict(X)
+    # In-sample fitted line + forward forecast with a multiplicative 95% band.
+    fitted = np.exp(model.predict(X))
     last_week = series[-1]["week"]
     forecast = []
     for h in range(1, HORIZON + 1):
         woy = ((last_week - 1 + h) % 52) + 1
         t_norm = (n - 1 + h) / n
-        yhat = float(model.predict(np.array([features(t_norm, woy)]))[0])
+        yhat_log = float(model.predict(np.array([features(t_norm, woy)]))[0])
         forecast.append({
             "week_ahead": h,
-            "predicted_units": round(yhat),
-            "lower": round(yhat - 1.96 * resid_std),
-            "upper": round(yhat + 1.96 * resid_std),
+            "predicted_units": round(math.exp(yhat_log)),
+            "lower": round(math.exp(yhat_log - 1.96 * resid_std)),
+            "upper": round(math.exp(yhat_log + 1.96 * resid_std)),
         })
 
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
@@ -159,9 +164,10 @@ def main():
         "weeks": n,
         "split": {"train": n_tr, "test": n - n_tr, "strategy": "time-aware (chronological)"},
         "feature_names": ["trend", "sin_1y", "cos_1y", "sin_2y", "cos_2y"],
-        "coef": model.coef_.tolist(),  # [bias, trend, ...]
+        "target_transform": "log",
+        "coef": model.coef_.tolist(),  # [bias, trend, ...] in LOG space
         "l2": model.l2,
-        "resid_std": round(resid_std, 1),
+        "resid_std_log": round(resid_std, 4),
         "metrics": metrics,
         "trained_at": date.today().isoformat(),
         "total_units": int(units.sum()),
@@ -171,7 +177,7 @@ def main():
             for i in range(n)
         ],
         "forecast": forecast,
-        "note": "Trend + yearly seasonality (2 harmonics), time-aware validation.",
+        "note": "Log-units trend + yearly seasonality (2 harmonics), time-aware validation; multiplicative 95% band.",
     }
     (ARTIFACTS / "demand_lr.json").write_text(json.dumps(blob), encoding="utf-8")
     print(f"Saved: {ARTIFACTS}/demand_lr.json  (history {n} weeks + {HORIZON}-week forecast)")

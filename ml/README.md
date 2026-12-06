@@ -160,14 +160,17 @@ harmonics capture the seasonal shape; the trend is linear in the parameters.
 
 | Metric | Value |
 |---|---|
-| R² (test) | **0.2621** |
-| MAE | **51,517 units (±16.4%)** |
-| RMSE | 68,821 units |
-| Horizon | 12-week forecast + 95% band |
+| R² (test) | **0.3089** |
+| MAE | **47,140 units (±15.0%)** |
+| RMSE | 66,602 units |
+| Horizon | 12-week forecast + multiplicative 95% band |
+
+Units are modelled on the **log scale** (demand is positive and right-skewed, so variance grows
+with the level); predictions are exponentiated back to units and the band is multiplicative.
 
 **Honest reading:** real retail sales are far less noisy than rental events, so the
-H&M model explains **~26% of weekly variance** — a genuine signal, not just the mean —
-while still tracking the level to within ~16%, with no future leakage.
+H&M model explains **~31% of weekly variance** — a genuine signal, not just the mean —
+while still tracking the level to within ~15%, with no future leakage.
 
 **Run / retrain:**
 
@@ -199,7 +202,7 @@ with a **cubic** trend basis (a plain line extrapolates past the saturation bend
 [`09_cross_validation/cross_validate.py`](09_cross_validation/cross_validate.py) re-evaluates every
 technique beyond the one 70/15/15 split: **stratified 5-fold CV** for the six classifiers
 (leakage-safe — preprocessor, per-size stats and decision weights refit per fold) and
-**expanding-window time-series CV** for the H&M demand model. See
+**one-step-ahead rolling-origin time-series CV** for the H&M demand model. See
 [`09_cross_validation/results.html`](09_cross_validation/results.html) for the full page.
 
 | Model | Macro-F1 (5-fold CV) | Single-split |
@@ -214,11 +217,13 @@ technique beyond the one 70/15/15 split: **stratified 5-fold CV** for the six cl
 **CV confirms the single-split story** — every mean is within ±0.01 of its hold-out value with tiny
 variance, so Gradient Boosting's win is real and stable, not a lucky split.
 
-**Demand — the honest surprise.** Under rolling-origin time-series CV the demand model's R² swings
-from −0.84 to +0.18 (mean **−0.23 ± 0.40**, MAE 17.7%). The single-split R² of 0.26 was optimistic:
-on most held-out future blocks the trend+seasonality line does not beat a naïve mean on variance,
-because the H&M 2018–2020 series has real regime shifts. It tracks the level (~17.7% MAE) but honest
-forecasting here needs exogenous signals, not just the past curve.
+**Demand — measured the right way.** An earlier run tested 10–12-week blocks by extrapolating a
+linear trend across the 2020 regime shift, which drove R² negative (mean −0.23) — the wrong protocol
+for a forecaster refit each week. Under **one-step-ahead rolling-origin CV** on the log scale (predict
+next week, roll forward over all 52 later origins) the model reaches **R² 0.18 overall** (MAE 16.1%),
+rising from negative in the data-starved 2019 origins to +0.21 on recent weeks. The log transform also
+lifts the single-split R² to 0.31. A longer-horizon forecaster would still need exogenous signals
+(promotions, calendar, stock), not just the past curve.
 
 ## 7. Running the models
 

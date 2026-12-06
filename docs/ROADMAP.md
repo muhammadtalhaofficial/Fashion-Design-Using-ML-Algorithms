@@ -20,7 +20,7 @@ All thirteen steps are done; the MVP is built, trained, served and documented.
 
 **Live ML today:** six from-scratch fit classifiers (active: Gradient Boosting) on RentTheRunway
 clothing-fit, and a from-scratch Linear Regression demand model on H&M weekly transactions
-(R² 0.2621, time-aware validation). Always named per `docs/DATASETS.md`.
+(R² 0.31, log-units, time-aware validation; 0.18 one-step rolling-origin CV). Always named per `docs/DATASETS.md`.
 
 ## Phase 2 — Advanced AI / Virtual Try-On  (not started)
 
