@@ -20,3 +20,7 @@ ml/datasets/cleaned/
 
 # AI Studio tool scratch
 .aistudio/
+
+# Submission build output (regenerate with: git archive --format=zip --prefix=SELLA-ML-Fashion/ HEAD -o SELLA-ML-submission.zip)
+SELLA-ML-submission.zip
+*.zip
