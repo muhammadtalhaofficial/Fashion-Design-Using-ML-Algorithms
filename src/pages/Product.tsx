@@ -10,6 +10,7 @@ import {
 import { getProduct, SIZES, type Size } from '../data/products';
 import { Link, useRouter } from '../lib/router';
 import { useCart } from '../lib/cart';
+import { useWishlist } from '../lib/wishlist';
 import { usd } from '../lib/format';
 import { ProductMedia } from '../components/ProductMedia';
 import { ProductCard } from '../components/ProductCard';
@@ -40,6 +41,7 @@ export function Product() {
   const [recs, setRecs] = useState<RecommendResult | null>(null);
 
   const { add } = useCart();
+  const { has: wished, toggle: toggleWish } = useWishlist();
 
   useEffect(() => {
     setImgIndex(0);
@@ -275,10 +277,12 @@ export function Product() {
               </button>
               <button
                 type="button"
-                aria-label="Add to wishlist"
+                aria-label={wished(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+                aria-pressed={wished(product.id)}
+                onClick={() => toggleWish(product.id)}
                 className="flex h-[3.1rem] w-[3.1rem] items-center justify-center border text-[#1a1714] hover:bg-[#efeae0] hairline"
               >
-                <Heart className="h-5 w-5" />
+                <Heart className={`h-5 w-5 ${wished(product.id) ? 'fill-[#1a1714]' : ''}`} />
               </button>
             </div>
 

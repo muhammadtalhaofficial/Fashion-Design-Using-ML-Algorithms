@@ -731,6 +731,10 @@ const STOCK_PHOTOS: Record<string, string> = {
   'nehru-jacket': U('1617137968427-85924c800a22'),
   'silk-waistcoat': U('1594938298603-c8148c4dae35'),
   'quilted-day-bag': U('1584917865442-de89df76afd3'),
+  'cotton-kurta': U('1603252109303-2751441dd157'),
+  'banarasi-dupatta': U('1583391733956-3750e0ff4e8b'),
+  'embroidered-khussa': U('1543163521-1bf539c55dd2'),
+  'camel-wool-coat': U('1539533018447-63fcce2678e3'),
 };
 
 // Apply stock photos only to pieces that don't already have real studio photography.

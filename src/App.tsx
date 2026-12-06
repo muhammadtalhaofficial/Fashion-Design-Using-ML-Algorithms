@@ -7,6 +7,7 @@ import { useRouter } from './lib/router';
 import { Home } from './pages/Home';
 import { Shop } from './pages/Shop';
 import { Product } from './pages/Product';
+import { Wishlist } from './pages/Wishlist';
 import { TryVirtually } from './pages/TryVirtually';
 import { AdminLayout } from './admin/AdminLayout';
 import { AdminOverview } from './admin/AdminOverview';
@@ -40,6 +41,7 @@ function StoreRoutes() {
   const { path } = useRouter();
   if (path.startsWith('/product/')) return <Product />;
   if (path.startsWith('/shop')) return <Shop />;
+  if (path === '/wishlist') return <Wishlist />;
   if (path === '/try-virtually') return <TryVirtually />;
   return <Home />;
 }

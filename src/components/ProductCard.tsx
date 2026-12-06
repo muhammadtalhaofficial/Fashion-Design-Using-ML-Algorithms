@@ -3,13 +3,15 @@ import { Check, Heart, Plus } from 'lucide-react';
 import type { Product } from '../data/products';
 import { Link } from '../lib/router';
 import { useCart } from '../lib/cart';
+import { useWishlist } from '../lib/wishlist';
 import { usd } from '../lib/format';
 import { ProductMedia } from './ProductMedia';
 
 export function ProductCard({ product }: { product: Product }) {
-  const [liked, setLiked] = useState(false);
   const [added, setAdded] = useState(false);
   const { add } = useCart();
+  const { has, toggle } = useWishlist();
+  const liked = has(product.id);
 
   const quickAdd = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -46,8 +48,11 @@ export function ProductCard({ product }: { product: Product }) {
         <button
           type="button"
           aria-label={liked ? 'Remove from wishlist' : 'Add to wishlist'}
-          onClick={() => setLiked((v) => !v)}
-          className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1a1714] opacity-0 backdrop-blur transition-all hover:bg-white group-hover:opacity-100 focus-visible:opacity-100"
+          aria-pressed={liked}
+          onClick={() => toggle(product.id)}
+          className={`absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-[#1a1714] backdrop-blur transition-all hover:bg-white focus-visible:opacity-100 ${
+            liked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
         >
           <Heart className={`h-4 w-4 ${liked ? 'fill-[#1a1714]' : ''}`} />
         </button>

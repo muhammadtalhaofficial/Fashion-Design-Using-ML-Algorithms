@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Menu, Search, ShoppingBag, Sparkles, User, X } from 'lucide-react';
+import { Heart, Menu, Search, ShoppingBag, Sparkles, User, X } from 'lucide-react';
 import { Link, useRouter } from '../lib/router';
 import { useCart } from '../lib/cart';
+import { useWishlist } from '../lib/wishlist';
 
 const NAV: { label: string; to: string; accent?: boolean }[] = [
   { label: 'New In', to: '/shop/new' },
@@ -13,6 +14,7 @@ const NAV: { label: string; to: string; accent?: boolean }[] = [
 
 export function Header() {
   const { count, open } = useCart();
+  const { count: wishCount } = useWishlist();
   const { path } = useRouter();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -86,6 +88,18 @@ export function Header() {
         <div className="flex items-center gap-4 sm:gap-5">
           <Link to="/shop/all" aria-label="Search" className="hidden text-stone-600 hover:text-[#1a1714] sm:block">
             <Search className="h-[1.15rem] w-[1.15rem]" />
+          </Link>
+          <Link
+            to="/wishlist"
+            aria-label={`Wishlist, ${wishCount} items`}
+            className="relative text-stone-600 hover:text-[#1a1714]"
+          >
+            <Heart className={`h-[1.15rem] w-[1.15rem] ${wishCount > 0 ? 'fill-[#1a1714] text-[#1a1714]' : ''}`} />
+            {wishCount > 0 && (
+              <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1a1714] px-1 text-[0.6rem] font-semibold text-[#f4f1ea] tabular-nums">
+                {wishCount}
+              </span>
+            )}
           </Link>
           <button type="button" aria-label="Account" className="hidden text-stone-600 hover:text-[#1a1714] sm:block">
             <User className="h-[1.15rem] w-[1.15rem]" />
